@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>珍食同萌 期末簡報</title>
+<link rel="icon" href="assets/loge.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+/* 設計規格：A 月光夜市（見 CLAUDE.md）。一頁只有一個金色重點，用 .key 標示。 */
+:root{
+  color-scheme:dark;
+  --night:#173A2B;--night-light:#24503A;--night-deep:#0F271D;
+  --ink:#FFF8E6;--ink-soft:rgba(255,248,230,.75);
+  --moon:#E8C76A;--sprout:#8CC48A;
+  --panel:rgba(255,248,230,.12);--panel-line:rgba(255,248,230,.45);--hair:rgba(255,248,230,.3);
+  --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --object:0 30px 60px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);background:radial-gradient(120% 90% at 70% 10%,var(--night-light),var(--night) 60%,var(--night-deep))}
+body{font:400 30px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+p,h1,h2,h3,ul,ol,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+[hidden]{display:none!important}
+
+/* ---------- 舞台與共用元件 ---------- */
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+.moon{position:fixed;right:7vw;top:8vh;width:7vmin;height:7vmin;border-radius:50%;box-shadow:-1.6vmin 1vmin 0 0 var(--moon);transform:rotate(-20deg);z-index:0;opacity:.9}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;z-index:1}
+/* 夜市街道（做法照 content/transition-preview.html）：遠景＝燈泡串＋便當店街景，跟著鏡頭走 0.3 倍；近景光斑 1.5 倍。
+   兩層都鋪滿整個螢幕，不跟舞台一起留邊，由 paintCam() 依鏡頭位置平移 */
+#far,#near{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#far{z-index:0}
+#near{z-index:2;transition:opacity .6s}
+#near.off{opacity:0}
+.far-in,.near-in{position:absolute;left:0;top:0;bottom:0;will-change:transform}
+.street{position:absolute;left:0;right:0;bottom:0;height:calc(700px * var(--k,1));background:url(assets/street/street-strip.webp) repeat-x left bottom/auto 100%;opacity:.24}
+.bulbs{position:absolute;left:0;right:0;top:0;height:calc(60px * var(--k,1));background-repeat:repeat-x;background-size:auto 100%}
+.bk{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.55),rgba(232,199,106,.15) 45%,rgba(232,199,106,0) 70%)}
+/* 左上角品牌：固定不平移；封面、結尾不顯示 */
+#brand{position:absolute;left:120px;top:28px;z-index:3;display:flex;align-items:center;gap:14px;pointer-events:none;transition:opacity .5s,visibility .5s}
+#brand.off{opacity:0;visibility:hidden}
+#brand img{width:52px;height:52px;border-radius:50%;display:block;box-shadow:0 0 0 2px rgba(232,199,106,.6)}
+#brand span{font:900 26px/1 var(--serif);color:var(--ink)}
+.slide{position:absolute;inset:0;padding:92px 120px;display:none;flex-direction:column}
+.slide.on{display:flex}
+.kicker{font-size:26px;font-weight:500;color:var(--moon);margin-bottom:8px}
+h2{font:900 60px/1.15 var(--serif);max-width:1240px}
+h3{font:900 36px/1.3 var(--serif)}
+.body{flex:1;margin-top:32px;min-height:0}
+.src{font-size:20px;line-height:1.5;color:var(--ink-soft)}
+.more{display:block;margin-top:8px;font-size:20px;line-height:1.5;color:var(--ink-soft)}
+.panel{background:var(--panel);border:1.5px solid var(--panel-line);border-radius:24px;padding:32px}
+.big{font-family:var(--serif);font-weight:900;line-height:1.1}
+.key{color:var(--moon)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.dots{display:grid;gap:16px}
+.dots li{position:relative;padding-left:36px}
+.dots li::before{content:"";position:absolute;left:0;top:16px;width:14px;height:14px;border-radius:50%;background:var(--sprout)}
+/* 字牌：沿用網站店家卡片「一個字代表一家店」的做法 */
+.tile{display:grid;place-items:center;width:88px;height:88px;border-radius:20px;font:900 52px/1 var(--serif);color:var(--ink);flex:none}
+.notes{display:none}
+
+/* ---------- 1 封面、16 結語 ---------- */
+.center{justify-content:flex-end;align-items:center;text-align:center}
+.logo{width:128px;height:128px;border-radius:50%;background:url(assets/loge.jpg) 50% 49%/138%;box-shadow:0 0 0 3px var(--moon),var(--object)}
+.sub{font:700 42px/1.3 var(--serif);margin-top:24px}
+.meta{font-size:28px;color:var(--ink-soft);margin-top:12px}
+.course{font-weight:500}
+
+/* ---------- 2 提案動機 ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:48px;align-items:center}
+.hero .num{font-size:248px;letter-spacing:-.02em;margin-left:-8px}
+.hero .unit{font-size:56px;margin-top:48px}
+/* 錢包在中間上方，硬幣從兩個數據之間的空隙掉下去 */
+.wallet{position:absolute;left:778px;top:46px;width:294px}
+.wallet img{display:block;width:100%}
+
+/* ---------- 3 痛點：兩個人的心聲 ---------- */
+.pain{display:flex;flex-direction:column}
+.talk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px;margin:auto 0}
+.side{display:flex;align-items:center;gap:28px}
+.side.r{flex-direction:row-reverse}
+.who3{flex:none;display:flex;flex-direction:column;align-items:center;gap:12px;font-size:20px;color:var(--ink-soft);white-space:nowrap}
+.who3 img{display:block;width:140px;height:140px;border-radius:50%;object-fit:cover;border:2px solid var(--moon)}
+.bubbles{display:grid;gap:16px;justify-items:start}
+.side.r .bubbles{justify-items:end}
+/* 泡泡：卡片樣式。半透明底色疊不出尖角的接縫，所以邊框畫在 ::after，接尖角的那一小段用遮罩挖掉 */
+.bub{position:relative;padding:14px 24px;border-radius:24px;background:var(--panel);font-size:28px;line-height:1.5;white-space:nowrap;transform-origin:0 50%}
+.bub::after{content:"";position:absolute;inset:0;border:1.5px solid var(--panel-line);border-radius:inherit;pointer-events:none;
+  -webkit-mask:linear-gradient(90deg,transparent 4px,#000 4px),linear-gradient(#000 calc(50% - 9px),transparent calc(50% - 9px) calc(50% + 9px),#000 calc(50% + 9px));
+  mask:linear-gradient(90deg,transparent 4px,#000 4px),linear-gradient(#000 calc(50% - 9px),transparent calc(50% - 9px) calc(50% + 9px),#000 calc(50% + 9px))}
+.bub svg{position:absolute;left:-14px;top:50%;width:14px;height:18px;margin-top:-9px;overflow:visible}
+.side.r .bub{transform-origin:100% 50%}
+.side.r .bub::after{-webkit-mask:linear-gradient(270deg,transparent 4px,#000 4px),linear-gradient(#000 calc(50% - 9px),transparent calc(50% - 9px) calc(50% + 9px),#000 calc(50% + 9px));
+  mask:linear-gradient(270deg,transparent 4px,#000 4px),linear-gradient(#000 calc(50% - 9px),transparent calc(50% - 9px) calc(50% + 9px),#000 calc(50% + 9px))}
+.side.r .bub svg{left:auto;right:-14px;transform:scaleX(-1)}
+/* 中間：金色虛線從兩邊往中間接起來 */
+/* 中間：連結動畫（assets/動畫/連結動畫.mp4），兩道光從兩邊泡泡的內緣長出來，在正中間相遇。
+   影片是黑底，用 screen 混色後黑色消失、只留下光。舞台有縮放、自成一層，混色穿不出去，
+   所以畫在舞台後面的 #beamfx；#beam 只是佔位，畫布每格跟著它的位置走（換頁平移時也對得上） */
+.link3{position:relative;align-self:center;height:0}
+#beam{position:absolute;left:-64px;right:-64px;top:-170px;height:340px}
+#beamfx{position:fixed;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .3s}
+#beamfx.on{opacity:1}
+.link3 p{position:absolute;left:-24px;right:-24px;bottom:64px;text-align:center;font-size:30px;line-height:1.4;font-weight:700;text-shadow:0 0 12px var(--night-deep),0 0 4px var(--night-deep)}
+.cu{display:inline-block;font-weight:inherit;text-align:right}   /* 跳動中的數字：寬度先固定成目標值，單位不會跟著晃 */
+.wait{visibility:hidden}   /* 還沒輪到出場；編輯模式會全部顯示 */
+.editing .wait{visibility:visible}
+.waste{display:flex;justify-content:center;align-items:baseline;gap:24px;font-size:32px;margin-bottom:24px}
+.waste .big{font-size:96px;color:var(--moon)}
+
+/* ---------- 4 解決方案 ---------- */
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:32px}
+.cards3 h3{margin-bottom:12px}
+.price{font-size:96px;margin-top:48px}
+/* 左下角的便當：assets/動畫/便當.mp4 去背成 bento.webp（只播一次，停在貼好貼紙的最後一格） */
+.bento{position:absolute;left:104px;top:490px;width:340px}
+.bento img{display:block;width:100%;filter:drop-shadow(0 24px 24px rgba(0,0,0,.35));-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}   /* 貼紙從上方淡入，不會像從一條線冒出來 */
+
+/* ---------- 5 目標客群：RPG 角色卡（內容見 content/characters.md） ---------- */
+.rpg{--coral:#E07A5F}   /* 上內距照規格 92px，左上角品牌才不會壓到小標 */
+.npc{position:absolute;top:278px;height:560px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.npc:focus-visible{outline:2px solid var(--moon);outline-offset:8px;border-radius:24px}
+.npc img{position:relative;display:block;height:100%}
+.npc::before{content:"";position:absolute;left:50%;bottom:-20px;width:290px;height:56px;margin-left:-145px;border-radius:50%;background:radial-gradient(closest-side,rgba(232,199,106,.5),rgba(232,199,106,0))}
+#npc-a{left:48px}
+#npc-b{right:48px}
+/* 帽T和背景都是深綠：身後一片光，再沿著輪廓描一圈光 */
+#npc-a::after{content:"";position:absolute;z-index:-1;inset:-40px -90px -10px;background:radial-gradient(closest-side,rgba(232,199,106,.26),rgba(232,199,106,0))}
+#npc-a img{filter:drop-shadow(0 0 2px rgba(232,199,106,.65)) drop-shadow(0 0 12px rgba(232,199,106,.32))}
+.npc .quest{position:absolute;left:50%;top:-54px;width:18px;height:41px;margin-left:-9px;transition:opacity .3s;animation:bob 1.4s ease-in-out infinite alternate}
+.npc.open .quest{opacity:0}
+@keyframes bob{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.npc .quest{animation:none}}
+.npcnote{position:absolute;top:802px;font-size:18px;line-height:1.3;color:var(--ink-soft)}
+.role{position:absolute;top:216px;width:440px;height:528px;padding:24px;border:1.5px solid var(--moon);border-radius:24px;background:var(--night-deep);font-size:22px;line-height:30px}
+#role-a{left:268px;transform-origin:0 50%}
+#role-b{right:268px;transform-origin:100% 50%}
+/* 四角的像素角飾 */
+.role::before{--c:linear-gradient(var(--moon),var(--moon));content:"";position:absolute;inset:10px;pointer-events:none;background:
+  var(--c) 4px 0/12px 4px,var(--c) 0 4px/4px 12px,var(--c) calc(100% - 4px) 0/12px 4px,var(--c) 100% 4px/4px 12px,
+  var(--c) 4px 100%/12px 4px,var(--c) 0 calc(100% - 4px)/4px 12px,var(--c) calc(100% - 4px) 100%/12px 4px,var(--c) 100% calc(100% - 4px)/4px 12px;background-repeat:no-repeat}
+.role header{display:flex;align-items:center;gap:12px;height:96px;margin-bottom:14px}
+.role .face{width:96px;height:96px;flex:none;border-radius:50%;border:2px solid var(--moon);object-fit:cover}
+.role h3{font-size:26px;line-height:34px;letter-spacing:-.5px;white-space:nowrap}
+.role h3 b{font-weight:900;color:var(--moon);margin-left:8px}
+.role header p{letter-spacing:-.5px;white-space:nowrap}
+.stat{display:flex;justify-content:space-between;white-space:nowrap}
+.stat b{font-weight:700;font-variant-numeric:tabular-nums}
+.stat [data-n="10000"]{display:inline-block;min-width:73px;text-align:right}   /* 跳數字時「每月」不會跟著晃 */
+.stat em{font-style:normal;color:var(--coral);margin-left:8px}
+.meter{height:8px;margin:2px 0 6px;border-radius:4px;background:rgba(255,248,230,.15);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--sprout)}
+.meter .low{background:var(--coral)}
+.extra{color:var(--ink-soft);margin-bottom:4px}
+.role dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:9px 10px;margin:14px 0 0}
+.role dt{font-weight:700;color:var(--ink-soft)}
+.role dd{margin:0}
+.role .good{color:var(--sprout)}
+.role .weak{color:var(--coral)}
+.role .say{color:var(--moon)}
+.tie{position:absolute;left:708px;top:478px;width:184px;height:4px}
+.match{position:absolute;left:754px;top:434px;width:92px;height:92px;display:grid;place-content:center;border-radius:50%;background:var(--moon);color:var(--night-deep);font-size:24px;line-height:28px;font-weight:700;text-align:center}
+.slogan{position:absolute;left:0;right:0;top:758px;text-align:center;font-size:36px}
+.target{position:absolute;left:0;right:0;top:834px;text-align:center}
+
+/* ---------- 6 趨勢 ---------- */
+.trend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:72px}
+.trend li{padding:0 40px;border-left:1.5px solid var(--hair)}
+.trend li:first-child{padding-left:0;border:0}
+.trend .big{font-size:168px;letter-spacing:-.02em}
+.trend .big span{font-size:88px}
+.trend p{font-size:32px;margin:16px 0 24px;min-height:96px}
+
+/* ---------- 7 定位圖 ---------- */
+.map{margin-top:24px;min-height:0;position:relative}
+.map .chart{width:100%;height:100%}
+/* 珍食同萌：光核用 assets/動畫/發光.mp4，跟第 3 頁一樣畫在舞台後面的 #glowfx、用 screen 去掉黑底。
+   .us 是 0×0 的定位點，位置就是圖上的座標 (7.4, 6.9)：圖的繪圖區左右各留 40px、上下各留 56px */
+.us{position:absolute;left:calc(40px + .87*(100% - 80px));top:calc(56px + .155*(100% - 112px));width:0;height:0}
+#glow{position:absolute;left:-150px;top:-150px;width:300px;height:300px}
+.us.lit #glow.dot::after{content:"";position:absolute;inset:128px;border-radius:50%;background:var(--moon);box-shadow:0 0 0 7px rgba(232,199,106,.28),0 0 48px rgba(232,199,106,.85)}   /* 影片載不到時，退回原本的金色圓點 */
+#glowfx{position:fixed;z-index:0;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .8s}
+#glowfx.on{opacity:1}
+.us b{position:absolute;top:72px;left:0;transform:translateX(-50%);white-space:nowrap;font-family:var(--serif);font-weight:900;font-size:44px;line-height:1.2;color:#FFECAA;opacity:0;transition:opacity .8s .3s;
+  text-shadow:0 0 4px rgba(255,236,170,.55),0 0 14px rgba(232,199,106,.75),0 0 32px rgba(232,199,106,.5)}
+.us b::after{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:transparent;text-shadow:0 0 22px rgba(255,236,170,.9),0 0 56px rgba(232,199,106,.9);animation:us-glow 3.92s ease-in-out infinite}   /* 外圈光暈慢慢呼吸，週期跟影片一樣長 */
+.us.lit b{opacity:1}
+@keyframes us-glow{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.us b,#glowfx{transition:none}.us b::after{animation:none;opacity:.6}}
+
+/* ---------- 8 商業模式 ---------- */
+.line4{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.line4 li:not(:last-child)::after{content:"";position:absolute;left:24px;top:11px;width:100%;height:2px;background:var(--panel-line);transform-origin:left;transform:scaleX(var(--g,1))}
+.line4 li{position:relative;padding-top:36px;font-size:28px;line-height:1.4}
+.line4 li::before{content:"";position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--sprout)}
+.line4 b{display:block;font:900 40px/1.25 var(--serif)}
+.money{display:grid;grid-template-columns:296px 320px minmax(0,1fr);gap:56px;align-items:center;margin-top:40px}
+.coin{width:296px;height:296px;overflow:visible;filter:drop-shadow(0 20px 30px rgba(0,0,0,.3))}
+.share{display:grid;gap:24px}
+.share .big{font-size:88px}
+.share .big span{font-size:40px}
+.money .panel{display:grid;gap:24px}
+.money .panel b{font-size:34px;font-weight:700;display:block}
+
+/* ---------- 9 產品 ---------- */
+.prod{display:grid;grid-template-columns:288px 272px minmax(0,1fr);gap:56px;align-items:center}
+.flow{display:grid;gap:32px}
+.flow li{display:flex;align-items:center;gap:20px;font-size:34px;font-weight:500}
+.flow i{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;border:2px solid var(--panel-line);font:900 30px/1 var(--serif);flex:none}
+.flow li{color:rgba(255,248,230,.45);transition:color .4s}
+.flow i{transition:background-color .4s,border-color .4s,color .4s}
+.flow .done{color:var(--ink)}
+.flow .done i{border-color:var(--sprout);color:var(--sprout)}
+.flow .now{color:var(--moon);font-weight:700}
+.flow .now i{background:var(--moon);border-color:var(--moon);color:var(--night-deep)}
+.handset{height:544px;padding:10px;border-radius:40px;background:#0c1712;box-shadow:var(--object),inset 0 0 0 2px #4d6157}
+.handset img{width:100%;height:100%;border-radius:30px;object-fit:cover;object-position:top;display:block}
+.laptop{padding:0 24px}
+.laptop .lid{padding:14px 14px 18px;border-radius:20px 20px 0 0;background:#0c1712;box-shadow:var(--object),inset 0 0 0 2px #4d6157}
+.laptop img{width:100%;display:block;border-radius:6px}
+.laptop .base{height:18px;margin:0 -24px;border-radius:2px 2px 16px 16px;background:linear-gradient(#b9c2b8,#7f8c82)}
+.laptop figcaption{font-size:28px;margin-top:20px}
+
+/* ---------- 10 短影音：夜市過肩影片當背景，鏡頭飛進李軟井的手機（做法與數值照 content/scene10-preview.html） ---------- */
+.s-video{padding:0}
+.scene{position:absolute;inset:0;will-change:transform}
+.market{position:absolute;inset:0;width:1600px;height:900px;object-fit:cover;display:block;pointer-events:none}
+/* 左側深綠漸層：文字看得清楚，右邊的李軟井和手機不被蓋住 */
+.mshade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,39,29,.94) 0,rgba(15,39,29,.82) 30%,rgba(15,39,29,.25) 44%,rgba(15,39,29,0) 52%),linear-gradient(0deg,rgba(15,39,29,.5),rgba(15,39,29,0) 30%)}
+.vtext{position:absolute;left:120px;top:92px;width:560px}
+.vtext ul{margin-top:48px;display:grid;gap:32px}
+.vtext li{position:relative;padding-left:40px;font-size:28px;color:var(--ink-soft)}
+.vtext li::before{content:"";position:absolute;left:0;top:18px;width:16px;height:16px;border-radius:50%;background:var(--sprout)}
+.vtext li b{display:block;font-size:32px;font-weight:700;color:var(--ink)}
+/* 直式短影音播放器 484×860（9:16），放大到位後淡入 */
+.promo{position:absolute;left:558px;top:20px;width:484px;height:860px;border-radius:40px;overflow:hidden;opacity:0;box-shadow:0 30px 80px rgba(0,0,0,.55);border:2px solid rgba(232,199,106,.6)}
+.promo video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+
+/* ---------- 11 DEMO ---------- */
+.demo{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:40px;margin-top:24px;margin-bottom:-40px}
+.browser{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:#0c1712;box-shadow:var(--object),inset 0 0 0 2px #4d6157;padding:2px}
+.browser .url{display:flex;align-items:center;justify-content:space-between;height:52px;flex:none;padding:0 12px 0 24px;font-size:20px;color:var(--ink-soft)}
+.browser button,.scan .open{font:500 20px/1 var(--sans);color:var(--ink);background:var(--panel);border:1.5px solid var(--panel-line);border-radius:999px;padding:9px 18px;cursor:pointer}
+.browser button:focus-visible,.scan .open:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+.view{position:relative;flex:1;overflow:hidden;background:#F2ECD8}
+/* 網頁用較窄的寬度排版再放大，後排才看得到字 */
+.view iframe{--z:1.14;position:absolute;left:0;top:0;border:0;width:calc(100%/var(--z));height:calc(100%/var(--z));transform:scale(var(--z));transform-origin:0 0}
+.browser.max{position:absolute;inset:8px 0;z-index:3}
+.browser.max iframe{--z:1.6}
+.scan{align-self:center;font-size:28px;line-height:1.4}
+/* QR Code 由 qrcode.js 產生：先畫成兩倍大，再縮到 224px，投影機上邊緣才清楚 */
+.qr{width:264px;height:264px;padding:20px;background:#fff;border-radius:24px;margin-bottom:24px}
+.qr canvas,.qr img{width:224px;height:224px}
+.scan .open{margin-top:8px;padding:14px 28px;font-size:24px}
+.browser .url em{font-style:normal;font-size:18px;color:var(--moon);margin-left:12px}
+
+/* ---------- 12 資金：一條 10 萬元的長條切成四段，寬度就是比例 ---------- */
+.split{display:flex;gap:6px;width:1360px;margin-top:72px}
+.split>li{flex:var(--p) 1 0}
+.split .amt{display:flex;align-items:baseline;gap:12px;white-space:nowrap;font-size:28px;line-height:1;color:var(--ink-soft)}
+.split .amt b{font:900 40px/1 var(--serif);color:var(--ink)}
+.split>li:first-child .amt b{color:var(--moon)}
+.split .seg{height:64px;margin:20px 0 16px;border-radius:12px;background:var(--c);transform-origin:0 50%}
+.split h3{font:500 28px/1.5 var(--sans);white-space:nowrap}
+.split .use{margin-top:16px;font-size:28px;line-height:1.4;color:var(--ink-soft)}
+.split .use li{position:relative;padding-left:22px;margin-bottom:8px}
+.split .use li::before{content:"";position:absolute;left:0;top:19px;width:12px;height:2px;background:var(--ink-soft)}
+
+/* ---------- 13 損益兩平 ---------- */
+.fin{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:32px;margin-top:24px}
+.fin .panel{display:flex;flex-direction:column;padding:20px 24px 12px}
+.fin h3{font:700 28px/1.5 var(--sans)}
+.fin .chart{flex:1;min-height:0}
+
+/* ---------- 14 永續 ---------- */
+.impact{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:32px}
+.impact .big{font-size:96px;letter-spacing:-.01em;white-space:nowrap}
+.impact .big span{font-size:40px;letter-spacing:0}
+.impact p:last-child{margin-top:8px}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:56px;align-items:end;margin-top:88px}
+.route{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.route li:not(:last-child)::after{content:"";position:absolute;left:28px;top:13px;width:calc(100% - 28px);height:2px;background:var(--panel-line);transform-origin:left;transform:scaleX(0);transition:transform .6s ease-out}
+.route li:has(+ li.lit)::after{transform:scaleX(1)}
+.route li{position:relative;padding-top:44px;font-size:28px;color:rgba(255,248,230,.4);transition:color .5s}
+.route li::before{content:"";position:absolute;left:0;top:0;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:2px solid var(--panel-line);background:transparent;transition:background-color .5s,border-color .5s,box-shadow .5s}
+.route b{display:block;font:900 34px/1.3 var(--serif);color:rgba(255,248,230,.45);white-space:nowrap;transition:color .5s}
+.route .lit{color:var(--ink-soft)}
+.route .lit::before{border-color:var(--sprout);background:var(--sprout);box-shadow:0 0 0 8px rgba(140,196,138,.2),0 0 24px rgba(140,196,138,.6)}
+.route .lit b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.route li,.route li::before,.route li::after,.route b,.flow li,.flow i{transition:none}}
+.sdg{display:flex;gap:12px}
+.sdg li{width:136px;height:136px;padding:10px 12px;font-size:20px;line-height:1.25;font-weight:700;color:#fff;border-radius:4px}
+.sdg b{display:block;font-size:44px;line-height:1.15}
+
+/* ---------- 15 團隊：公仔展示櫃 ---------- */
+.mate{position:absolute;top:258px;width:320px;height:560px;text-align:center}
+.ped{position:absolute;left:20px;top:388px;width:280px;height:78px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#2C5A43,var(--night-deep) 70%);border:3px solid var(--moon)}
+.ped::after{content:"";position:absolute;left:40px;right:40px;top:2px;height:32px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent)}   /* 公仔腳下的影子 */
+.mate img{position:absolute;left:0;right:0;top:0;margin:auto;height:410px;width:auto;filter:drop-shadow(0 20px 24px rgba(0,0,0,.35))}
+.mate .pct{position:absolute;left:0;right:0;top:435px;font-size:19px;line-height:1;letter-spacing:1px;color:var(--moon);opacity:.7;text-shadow:0 1px 0 rgba(0,0,0,.6)}   /* 刻在展示台正面 */
+.mate .who{position:absolute;left:0;right:0;top:478px}
+.who b{display:block;font:900 34px/1.2 var(--serif)}
+.who span{display:block;font-size:28px;line-height:1.4;color:var(--ink-soft);white-space:nowrap}
+
+/* ---------- 控制列與講稿 ---------- */
+#bar{position:fixed;top:0;left:0;height:5px;background:var(--moon);width:0;z-index:5;transition:width .5s ease}
+.ctl{position:fixed;right:18px;bottom:14px;display:flex;gap:8px;align-items:center;z-index:7;font:500 16px var(--sans)}
+.ctl button{width:40px;height:40px;border-radius:50%;border:1px solid var(--hair);background:rgba(15,39,29,.8);color:var(--ink);font-size:17px;cursor:pointer}
+.ctl button:focus-visible{outline:3px solid var(--moon);outline-offset:3px}
+.ctl span{padding:0 4px;color:var(--ink-soft)}
+#notes{position:fixed;left:0;right:0;bottom:0;z-index:6;max-height:52vh;overflow:auto;padding:20px max(32px,6vw) 64px;background:rgba(10,27,20,.96);border-top:2px solid var(--panel-line);font:400 clamp(18px,1.55vw,26px)/1.65 var(--sans)}
+#notes h4{margin:0 0 8px;font-size:.8em;font-weight:500;color:var(--sprout)}
+#notes table{border-collapse:collapse;width:100%;font-size:.86em;line-height:1.45}
+#notes td{padding:5px 20px 5px 0;vertical-align:top;border-top:1px solid rgba(255,248,230,.15)}
+#notes td:first-child{white-space:nowrap;color:var(--ink-soft)}
+#notes .cue{color:var(--sprout);font-size:.86em;margin-top:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- 編輯模式（按 E，只在自己電腦上有效） ---------- */
+.editing #stage{cursor:default;user-select:none;-webkit-user-select:none}
+.editing #stage iframe{pointer-events:none}
+.editing #stage [contenteditable]{user-select:text;-webkit-user-select:text;cursor:text;outline:none}
+#ebox{position:fixed;z-index:7;border:2px solid var(--sprout);border-radius:6px;pointer-events:none}
+#ebox.typing{border-style:dashed}
+#ebox i{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:var(--sprout);border:2px solid var(--night-deep);cursor:nwse-resize;pointer-events:auto;touch-action:none}
+#ebar{position:fixed;left:16px;bottom:12px;z-index:8;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:calc(100vw - 220px);padding:8px 12px;border-radius:12px;background:rgba(10,27,20,.96);border:1.5px solid var(--panel-line);font:400 15px/1.4 var(--sans)}
+#ebar button{font:inherit;color:var(--ink);background:var(--panel);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+#ebar button:hover{background:var(--panel-line)}
+#ebar span{margin-left:8px;color:var(--ink-soft)}
+</style>
+</head>
+<body>
+<div id="far" aria-hidden="true"><div class="far-in"><div class="street"></div><div class="bulbs"></div></div></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="moon" aria-hidden="true"></div>
+<canvas id="beamfx" aria-hidden="true"></canvas>
+<canvas id="glowfx" width="600" height="600" aria-hidden="true"></canvas>
+<main id="stage">
+<div id="brand" class="off" aria-hidden="true"><img src="assets/brand/logo-badge.png" alt=""><span>珍食同萌</span></div>
+
+<!-- 1 封面 -->
+<section class="slide center" data-title="封面" data-sec="20" data-fx="text:珍食同萌">
+  <h1 class="sr">珍食同萌</h1>
+  <div class="logo" role="img" aria-label="珍食同萌 SAVE EATS 標誌" data-anim></div>
+  <p class="sub" data-anim>校園商圈晚鳥惜食盲盒平台</p>
+  <p class="meta course" data-anim>創業與行銷期末報告</p>
+  <p class="meta" data-anim>黃定宥、李沅瑾、徐瑞境、范文慈</p>
+  <p class="meta" style="margin-top:4px" data-anim>工業工程與管理系｜指導老師 尹秦清</p>
+  <div class="notes"><p>大家好，我是工業工程與管理系的黃定宥，這是我們「創業與行銷」的期末報告：珍食同萌。接下來 15 分鐘，想跟大家聊一件每天晚上八點、就在我們校門口發生的事。</p></div>
+</section>
+
+<!-- 2 提案動機 -->
+<section class="slide" data-title="提案動機" data-sec="60" data-enter="motive">
+  <p class="kicker" data-anim>提案動機</p>
+  <h2 data-anim>大學生月底錢包空空</h2>
+  <!-- wallet.webp 由 assets/動畫/錢包.mp4 去背而來 -->
+  <div class="wallet" data-anim><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/wallet-still.webp"><img src="assets/wallet.webp" alt="硬幣從破舊的錢包一枚枚掉出來"></picture></div>
+  <div class="body hero">
+    <div data-anim>
+      <p class="big key num">2,443</p>
+      <p class="big unit">元／週</p>
+    </div>
+    <div data-anim>
+      <div id="c-donut" style="height:360px"></div>
+      <p style="text-align:center;margin-top:0;font-size:28px;white-space:nowrap">大學生因經濟問題感到壓力或焦慮<small class="more">其中超過 6 成：物價越來越高，基本生活費不夠用</small></p>
+    </div>
+  </div>
+  <p class="src" data-anim>來源：104 人力銀行（2024）</p>
+  <div class="notes"><p>先問大家一個問題：昨天晚餐吃了什麼？花了多少？（停一下）外食便當現在動不動就破百。104 人力銀行 2024 年調查了全國 414 位大專生，北部大學生每週光是吃飯就要花 2,443 元，是全國最高。同一份調查裡，有 38% 的大學生因為經濟問題感到壓力或焦慮，其中超過六成說，最大的原因就是物價越來越高、基本生活費不夠用。所以很多同學晚上會去超商找 i珍食、友善食光這種即期打折品。但我們在宿舍周邊觀察後發現，事情沒有那麼簡單。</p></div>
+</section>
+
+<!-- 3 兩邊的痛點 -->
+<section class="slide" data-title="兩邊的痛點" data-sec="60" data-enter="pain" data-steps="2">
+  <p class="kicker" data-anim>提案動機</p>
+  <h2 data-anim>學生搶不到，店家倒掉</h2>
+  <div class="body pain">
+    <div class="talk">
+      <div class="side" id="pain-l">
+        <figure class="who3"><img src="assets/characters/student-face.jpg" alt="李軟井"><figcaption>學生｜李軟井</figcaption></figure>
+        <div class="bubbles"><p class="bub"><svg viewBox="0 0 14 18" aria-hidden="true"><path d="M14 0L1 9L14 18Z" fill="rgba(255,248,230,.12)"/><path d="M14 0L1 9L14 18" fill="none" stroke="rgba(255,248,230,.45)" stroke-width="1.5" stroke-linejoin="round"/></svg>八點到超商，<br>即期品早就被搶光</p><p class="bub"><svg viewBox="0 0 14 18" aria-hidden="true"><path d="M14 0L1 9L14 18Z" fill="rgba(255,248,230,.12)"/><path d="M14 0L1 9L14 18" fill="none" stroke="rgba(255,248,230,.45)" stroke-width="1.5" stroke-linejoin="round"/></svg>又不能先保留一份</p><p class="bub"><svg viewBox="0 0 14 18" aria-hidden="true"><path d="M14 0L1 9L14 18Z" fill="rgba(255,248,230,.12)"/><path d="M14 0L1 9L14 18" fill="none" stroke="rgba(255,248,230,.45)" stroke-width="1.5" stroke-linejoin="round"/></svg>也不好意思進店問打烊價</p></div>
+      </div>
+      <div class="link3" id="link3"><div id="beam" aria-hidden="true"></div><p class="wait">只差一個好用的<br>線上媒合管道</p></div>
+      <div class="side r" id="pain-r">
+        <figure class="who3 wait"><img src="assets/characters/owner-face.jpg" alt="焰哥"><figcaption>店家｜礫焰自助餐 焰哥</figcaption></figure>
+        <div class="bubbles"><p class="bub wait"><svg viewBox="0 0 14 18" aria-hidden="true"><path d="M14 0L1 9L14 18Z" fill="rgba(255,248,230,.12)"/><path d="M14 0L1 9L14 18" fill="none" stroke="rgba(255,248,230,.45)" stroke-width="1.5" stroke-linejoin="round"/></svg>打烊前還剩一堆<br>新鮮的菜</p><p class="bub wait"><svg viewBox="0 0 14 18" aria-hidden="true"><path d="M14 0L1 9L14 18Z" fill="rgba(255,248,230,.12)"/><path d="M14 0L1 9L14 18" fill="none" stroke="rgba(255,248,230,.45)" stroke-width="1.5" stroke-linejoin="round"/></svg>賣不完只能倒進廚餘桶</p><p class="bub wait"><svg viewBox="0 0 14 18" aria-hidden="true"><path d="M14 0L1 9L14 18Z" fill="rgba(255,248,230,.12)"/><path d="M14 0L1 9L14 18" fill="none" stroke="rgba(255,248,230,.45)" stroke-width="1.5" stroke-linejoin="round"/></svg>清廚餘還要再花一筆錢</p></div>
+      </div>
+    </div>
+    <p class="waste wait" id="waste">台灣每年實際食物浪費約<span class="big"><b class="cu" data-v="194">194</b> 萬公噸</span></p>
+  </div>
+  <p class="src wait" id="waste-src">來源：環境部統計，引自世新大學小世界（2026）</p>
+  <div class="notes"><p>這是李軟井，工管系的住宿生。他說：八點到超商，即期品早就被搶光；又不能先保留一份；想進便當店問打烊價，也不好意思開口。跑了好幾家都撲空，最後還是花原價買晚餐。（按一下）同一個時間，校門口礫焰自助餐的焰哥，打烊前還剩一堆新鮮的菜，賣不完只能倒進廚餘桶，清廚餘還要再花一筆錢。放大到全台灣，每年實際的食物浪費大約有 194 萬公噸。（按一下）一邊想買便宜的晚餐，一邊有好食物要賣，兩邊都有需求，只差一個好用的線上媒合管道。</p></div>
+</section>
+
+<!-- 4 解決方案 -->
+<section class="slide" data-title="解決方案" data-sec="45" data-enter="bento">
+  <p class="kicker" data-anim>解決方案</p>
+  <h2 data-anim>珍食同萌：校門口小店的晚鳥惜食盲盒</h2>
+  <div class="body">
+    <p style="font-size:32px" data-anim>每天晚上八點，校門口小店把剩下的餐點做成盲盒上架。</p>
+    <div class="cards3">
+      <div class="panel" data-anim><h3>免下載 App</h3><p>手機網頁 10 秒<br>預付鎖貨</p></div>
+      <div class="panel" data-anim><h3>LINE Pay 預付</h3><p>學生不怕撲空<br>店家不怕被放鳥</p></div>
+      <div class="panel" data-anim><h3>自備餐盒</h3><p>店家加菜<br>再集減碳積分</p></div>
+    </div>
+    <p class="big key price" data-anim>4–5 折，45–60 元</p>
+  </div>
+  <div class="bento" data-anim><img id="bento" src="assets/bento-still.webp" alt="便當蓋上貼上「i珍食 5折」貼紙"></div>
+  <div class="notes"><p>所以我們做了珍食同萌，一個校園商圈的晚鳥惜食盲盒平台。每天晚上八點，校門口小店把剩下的餐點做成盲盒，用 4 到 5 折上架。它有三個特色：第一，不用下載 App，手機打開網頁 10 秒就能下單；第二，用 LINE Pay 先付款，學生不怕撲空，店家也不怕有人訂了不來拿；第三，自己帶餐盒去拿，還能加菜、集減碳積分。買打烊餐不再尷尬，反而變成一件既省錢又環保的事。</p></div>
+</section>
+
+<!-- 5 目標客群 -->
+<section class="slide rpg" data-title="目標客群" data-sec="60" data-enter="rpg" data-steps="3">
+  <p class="kicker" data-anim>目標客群</p>
+  <h2 data-anim>先鎖定最需要省錢的人</h2>
+  <button class="npc" id="npc-a" aria-label="打開李軟井的角色卡" data-anim><img src="assets/characters/student-full.png" alt="李軟井"><svg class="quest" viewBox="0 0 10 23" shape-rendering="crispEdges" aria-hidden="true"><path fill="#E8C76A" d="M1 0h8v9H8v6H2V9H1zM2 18h6v5H2z"/></svg></button>
+  <button class="npc" id="npc-b" aria-label="打開焰哥的角色卡" data-anim><img src="assets/characters/owner-full.png" alt="焰哥"><svg class="quest" viewBox="0 0 10 23" shape-rendering="crispEdges" aria-hidden="true"><path fill="#E8C76A" d="M1 0h8v9H8v6H2V9H1zM2 18h6v5H2z"/></svg></button>
+  <p class="npcnote" style="left:232px" data-anim>示意人物</p>
+  <p class="npcnote" style="right:232px" data-anim>示意人物</p>
+  <article class="role wait" id="role-a">
+    <header><img class="face" src="assets/characters/student-face.jpg" alt=""><div><h3>李軟井<b>Lv.19</b></h3><p>工管系大二・住宿生</p></div></header>
+    <p class="stat"><span>錢包 HP</span><span>每月 <b data-n="10000">10,000</b> 元<em>月底危險</em></span></p>
+    <div class="meter"><i class="low" style="width:35%"></i></div>
+    <p class="stat"><span>20:00 飢餓值</span><span><b data-n="95">95</b>%</span></p>
+    <div class="meter"><i style="width:95%"></i></div>
+    <p class="stat"><span>搶便當速度</span><span><b data-n="15">15</b>%</span></p>
+    <div class="meter"><i style="width:15%"></i></div>
+    <dl>
+      <dt class="good">被動技能</dt><dd>有點白癡</dd>
+      <dt class="weak">致命弱點</dt><dd>忙到八點多才能吃飯</dd>
+      <dt>遭遇事件</dt><dd>走出校門，便當店關了，<br>超商 i珍食也被搶光</dd>
+      <dt class="say">口頭禪</dt><dd>「楊夷蜇是小蝦米」</dd>
+      <dt>任務</dt><dd>找到八點後還有熱便當的地方</dd>
+    </dl>
+  </article>
+  <article class="role wait" id="role-b">
+    <header><img class="face" src="assets/characters/owner-face.jpg" alt=""><div><h3>礫焰自助餐・焰哥<b>Lv.52</b></h3><p>校門口自助餐（步行 5 分鐘）<br>營業到 20:30</p></div></header>
+    <p class="stat"><span>打烊剩菜量</span><span><b data-n="70">70</b>%</span></p>
+    <div class="meter"><i style="width:70%"></i></div>
+    <p class="extra">每天約 8 份配菜＋半鍋滷肉</p>
+    <p class="stat"><span>倒菜心痛值</span><span><b data-n="90">90</b>%</span></p>
+    <div class="meter"><i style="width:90%"></i></div>
+    <p class="stat"><span>招牌糖醋排骨美味度</span><span><b data-n="95">95</b>%</span></p>
+    <div class="meter"><i style="width:95%"></i></div>
+    <dl>
+      <dt class="good">被動技能</dt><dd>嘴硬心軟</dd>
+      <dt class="weak">致命弱點</dt><dd>剩菜倒掉很心痛，打折又怕白天客人都等晚上才來</dd>
+      <dt class="say">口頭禪</dt><dd>「菜倒掉比殺我還痛」</dd>
+      <dt>任務</dt><dd>打烊前把剩菜<br>交給還餓著的學生</dd>
+    </dl>
+  </article>
+  <svg class="tie wait" data-tie viewBox="0 0 184 4" aria-hidden="true"><path d="M2 2H182" stroke="#E8C76A" stroke-width="4" stroke-dasharray="10 8"/></svg>
+  <p class="match wait" data-tie>配對<br>成功</p>
+  <p class="big key slogan wait" data-tie>校園最懂省錢的綠色晚鳥美食盲盒</p>
+  <p class="src target wait" data-tie>目標客群：北科周邊 18–22 歲住宿／外宿生（每月伙食費 8,000 元以下）× 校門口步行 10 分鐘內、打烊有剩的獨立便當店</p>
+  <div class="notes"><p>我們沒有一開始就要做全台北市，而是先鎖定最需要省錢的人。（按一下）就是剛剛的李軟井：工管系大二住宿生，一個月生活費一萬塊，每天八點多才吃得上飯。像他這樣北科周邊 18 到 22 歲、每月伙食費八千塊以下的同學，就是我們的第一批使用者。（按一下）另一邊是焰哥，店在校門口走路五分鐘，八點半打烊，每天都剩七、八份配菜和半鍋滷肉，倒掉心痛，打折又怕白天的客人跑掉。（按一下）一個八點後還餓著，一個打烊前還有剩，我們就是幫他們配對的平台：校園最懂省錢的綠色晚鳥美食盲盒。</p></div>
+</section>
+
+<!-- 6 市場分析一 -->
+<section class="slide" data-title="市場分析一：趨勢已經被驗證" data-sec="45" data-enter="trend">
+  <p class="kicker" data-anim>市場分析</p>
+  <h2 data-anim>惜食已經被驗證，小店也做得到</h2>
+  <div class="body">
+    <ul class="trend">
+      <li data-anim><div class="big"><b class="cu" data-v="83">83</b><span>%</span></div><p>友善食光會員認知度</p><div class="src">來源：CSR@天下（2021）</div></li>
+      <li data-anim><div class="big"><b class="cu" data-v="70">70</b><span>%</span></div><p>願意接受剩餘食材<br>製成的餐點</p><div class="src">來源：凱度調查，引自台北市進出口商業同業公會（2024）</div></li>
+      <li data-anim><div class="big key"><b class="cu" data-v="75">75</b><span>%</span></div><p>願意買不熟悉店家的<br>惜食餐點</p><div class="src">來源：惜食平台調查，引自環境資訊中心（2026）</div></li>
+    </ul>
+  </div>
+  <div class="notes"><p>這個模式不是我們懸空想的。全家的友善食光推出後，會員認知度有 83%，一個月平均可以減少大約 603 公噸的食物浪費，證明「打折買即期品」大家是接受的。調查也顯示，近 70% 的消費者願意吃剩餘食材做的餐點，約 75% 願意買不熟悉店家的惜食餐點。所以只要有清楚的平台和誘因，大學生對小店的晚鳥惜食接受度是很高的。</p></div>
+</section>
+
+<!-- 7 市場分析二：各點位置照企劃書圖 1 -->
+<section class="slide" data-title="市場分析二：競爭與定位" data-sec="45" data-enter="position">
+  <p class="kicker" data-anim>市場分析</p>
+  <h2 data-anim>我們站在別人沒站的位置</h2>
+  <div class="body map" data-anim><div class="chart" id="c-map" role="img" aria-label="知覺定位圖：橫軸價格親民度、縱軸預訂確定性。珍食同萌在右上角，價格親民、預訂確定性高"></div><div class="us" id="us" aria-hidden="true"><div id="glow"></div><b data-t="珍食同萌">珍食同萌</b></div></div>
+  <p class="src" style="margin-top:16px" data-anim>團隊自行評估的相對位置，非調查數據</p>
+  <div class="notes"><p>我們拿兩件學生最在意的事來比：便不便宜、買不買得到。正價外食買得到但不便宜；超商即期品大概 6.5 到 8 折，但不能保留；校園團購群組很便宜，但常常放鳥；現有的惜食 App 可以預訂，但要另外下載，而且多半是都會區的連鎖店。珍食同萌是唯一同時做到 4 到 5 折、又能 100% 線上鎖貨的，而且賣的是校門口現做的熱食。</p></div>
+</section>
+
+<!-- 8 商業模式 -->
+<section class="slide" data-title="商業模式" data-sec="75" data-enter="biz" data-steps="1">
+  <p class="kicker" data-anim>商業模式</p>
+  <h2 data-anim>每份 50 元盲盒，平台收 6 元</h2>
+  <div class="body">
+    <ol class="line4" id="line4">
+      <li><b>19:45</b>店家 1 分鐘上架</li>
+      <li><b>20:00</b>開賣</li>
+      <li><b>預付鎖貨</b>學生用 LINE Pay 付款</li>
+      <li><b>打烊前半小時</b>到店掃 QR Code<br>5 秒取餐</li>
+    </ol>
+    <div class="money">
+      <!-- 抽成 12% = 43.2°；按 → 後錢幣出現、平台那塊往右上拉開，44 和 6 從錢幣飛到右邊 -->
+      <svg class="coin wait" id="coin" viewBox="-110 -110 220 220" data-anim role="img" aria-label="50 元錢幣切成店家 44 元與平台 6 元">
+        <path id="coin-shop" d="M0 0L68.45 -72.9A100 100 0 1 1 0 -100Z" fill="#FFF8E6"/>
+        <path id="coin-us" d="M0 0L0 -100A100 100 0 0 1 68.45 -72.9Z" fill="#E8C76A"/>
+        <text x="-8" y="48" text-anchor="middle" font-family="Noto Serif TC,Songti TC,serif" font-weight="900" font-size="48" fill="#173A2B">50 元</text>
+      </svg>
+      <div class="share">
+        <div class="wait" data-anim id="share-shop"><p class="big">44 <span>元</span></p><p>店家實拿</p></div>
+        <div class="wait" data-anim id="share-us"><p class="big key">6 <span>元</span></p><p>平台抽成 12%</p></div>
+      </div>
+      <div class="panel wait" data-anim id="fee">
+        <p><b>基礎上架零月費</b>有賣出才抽成</p>
+        <p><b>日間推流月費（加購）</b>平均每店每月 350 元</p>
+      </div>
+    </div>
+  </div>
+  <div class="notes"><p>整個流程是這樣的。晚上 7 點 45 分，老闆打開後台、拉一下滑桿，輸入今天剩幾份、賣多少，一分鐘就上架完，沒剩就設 0 份。八點準時開賣，同學用手機選好、用 LINE Pay 先付款，打烊前半小時到店出示 QR Code，五秒就拿到。因為是先付款，不會有人訂了不來拿；又因為限定打烊前取餐，也不會搶走白天原價客人的生意。（按一下）那我們怎麼賺錢？一份盲盒平均 50 元，我們抽 12%，也就是 6 元，老闆實拿 44 元。本來要倒掉的食物，現在變成 44 元的收入。基礎上架不收任何月費，有賣出才抽成，老闆加入幾乎沒有門檻。如果店家想讓白天也有曝光，可以再付推流月費，平均一個月 350 元。</p></div>
+</section>
+
+<!-- 9 產品：五個步驟依序亮起，手機畫面換成 assets/screen/phone-1…5.jpg -->
+<section class="slide" data-title="產品或服務形式" data-sec="30" data-enter="flow" data-steps="4">
+  <p class="kicker" data-anim>產品或服務形式</p>
+  <h2 data-anim>五個步驟，從開賣到集點</h2>
+  <div class="body prod">
+    <ol class="flow">
+      <li class="now" data-anim><i>1</i>20:00 開賣</li>
+      <li data-anim><i>2</i>挑選盲盒</li>
+      <li data-anim><i>3</i>預付鎖貨</li>
+      <li data-anim><i>4</i>到店核銷</li>
+      <li data-anim><i>5</i>集點減碳</li>
+    </ol>
+    <div class="handset" data-anim><img id="shot" src="assets/screen/phone-1.jpg" alt="手機網頁首頁：今晚盲盒與剩餘份數地圖"></div>
+    <figure class="laptop" data-anim>
+      <div class="lid"><img src="assets/screen/店家後台.jpg" alt="店家後台：上架份數、今晚訂單與掃碼核銷"></div><div class="base"></div>
+      <figcaption>店家後台：上架、掃碼核銷</figcaption>
+    </figure>
+  </div>
+  <div class="notes"><p>產品是一個免下載的手機網頁，學生端只有五個步驟：八點開賣、挑盲盒、預付鎖貨、到店核銷、集點減碳。店家端則是一個後台，可以上架和掃碼核銷。（按 →）接下來，這支手機會回到李軟井的手上。</p></div>
+</section>
+
+<!-- 10 短影音：背景 assets/scene10/market-loop.mp4（李軟井手機的螢幕已合成網站首頁） -->
+<section class="slide s-video" data-title="行銷推廣與短影音（影片 30 秒）" data-sec="60" data-steps="1" data-enter="video">
+  <div class="scene" id="scene">
+    <video class="market" id="market" src="assets/scene10/market-loop.mp4" poster="assets/scene10/market-poster.jpg" muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <div class="mshade"></div>
+  </div>
+  <div class="vtext">
+    <p class="kicker" data-anim>行銷推廣</p>
+    <h2 data-anim>怎麼讓同學知道：<br>行銷推廣與短影音</h2>
+    <ul>
+      <li data-anim><b>「宿舍吃土救星」短影音與迷因海報</b>在 Dcard、Instagram 推出</li>
+      <li data-anim><b>首單輸入 SAVEEATS10 折 10 元</b>降低第一次嘗試的門檻</li>
+      <li data-anim><b>系所減碳挑戰賽</b>與學生會、環保社團合辦</li>
+    </ul>
+  </div>
+  <div class="promo" id="promo"><video id="vid" src="assets/promo-v5-web.mp4" playsinline preload="auto"></video></div>
+  <div class="notes"><p>晚上八點，李軟井在夜市裡低頭滑手機，我們要做的，就是讓他滑到珍食同萌。我們不買昂貴的廣告，而是在 Dcard 和 Instagram 推出「宿舍吃土救星」短影音和迷因海報；第一次下單輸入 SAVEEATS10 再折 10 元，降低嘗試的門檻；也會和學生會、環保社團合辦系所減碳挑戰賽，用推薦碼在同學之間擴散。（按一下）這是我們的第一支短影音，一起看一下。（播放 30 秒）</p></div>
+</section>
+
+<!-- 11 DEMO -->
+<section class="slide" data-title="DEMO 現場操作" data-sec="150" data-enter="demo" data-noclick>
+  <p class="kicker" data-anim>現場操作</p>
+  <h2 data-anim>DEMO：從挑盲盒到取餐</h2>
+  <div class="body demo">
+    <div class="browser" id="browser" data-anim>
+      <div class="url"><span>tingyu3266.github.io/zhenshi<em id="offline" hidden>離線版</em></span><button type="button" id="max">放大</button></div>
+      <div class="view"><iframe id="site" title="珍食同萌 DEMO 網站" data-src="https://tingyu3266.github.io/zhenshi/" data-offline="assets/website.html"></iframe></div>
+    </div>
+    <div class="scan" data-anim>
+      <div class="qr" id="qr" role="img" aria-label="DEMO 網站 QR Code：tingyu3266.github.io/zhenshi"></div>
+      <p>拿出手機掃描，<br>一起操作</p>
+      <button type="button" class="open" id="open">開新分頁</button>
+    </div>
+  </div>
+  <div class="notes"><p>剛剛影片裡的流程，我現在直接操作一次，大家也可以掃右邊的 QR Code 一起玩。</p></div>
+</section>
+
+<!-- 12 財務一 -->
+<section class="slide" data-title="財務一：10 萬元怎麼花" data-sec="45" data-enter="fund">
+  <p class="kicker" data-anim>財務規劃</p>
+  <h2 data-anim>10 萬元，先把網頁跑起來</h2>
+  <ul class="split" id="split">
+    <li style="--p:35;--c:var(--moon)"><p class="amt"><b class="cu" data-v="35,000">35,000</b>35%</p><div class="seg"></div><h3>網頁系統與雲端建置</h3><ul class="use"><li>免下載手機網頁與店家後台</li><li>校門口地圖、QR Code 掃碼核銷</li></ul></li>
+    <li style="--p:30;--c:var(--sprout)"><p class="amt"><b class="cu" data-v="30,000">30,000</b>30%</p><div class="seg"></div><h3>校園行銷與首購補貼</h3><ul class="use"><li>首單折 10 元補貼<br>（約 1,500 單）</li><li>短影音推廣</li></ul></li>
+    <li style="--p:20;--c:var(--ink)"><p class="amt"><b class="cu" data-v="20,000">20,000</b>20%</p><div class="seg"></div><h3>營運週轉與預備金</h3><ul class="use"><li>金流對帳週期緩衝</li><li>突發食安客訴補償</li><li>系統調整預備金</li></ul></li>
+    <li style="--p:15;--c:#7FB7B0"><p class="amt"><b class="cu" data-v="15,000">15,000</b>15%</p><div class="seg"></div><h3>門市輔銷與包材</h3><ul class="use"><li>「綠色惜食<br>小站」立牌</li><li>掃碼牌</li><li>「珍食安心<br>封條」</li></ul></li>
+  </ul>
+  <div class="notes"><p>我們的啟動資金是 10 萬元，由團隊自籌加上申請校內創新創業補助。最大的一筆 3 萬 5 千元用來做手機網頁和店家後台，不花大錢外包開發 App；3 萬元用在首單補貼和短影音推廣；2 萬元留給金流週轉和食安客訴的預備金；1 萬 5 千元做店門口的立牌和安心封條。第一個月先找 5 家店封測兩週，及格標準是 30 分鐘完售率超過八成、預付後沒來取餐的比例低於 5%，沒達標就立刻調整做法。</p></div>
+</section>
+
+<!-- 13 財務二 -->
+<section class="slide" data-title="財務二：損益兩平與三年預估" data-sec="75" data-enter="finance">
+  <p class="kicker" data-anim>財務規劃</p>
+  <h2 data-anim>每天 75 單就打平</h2>
+  <div class="body fin">
+    <div class="panel" data-anim><h3>單一校區損益兩平（元／月）</h3><div class="chart" id="c-be"></div></div>
+    <div class="panel" data-anim><h3>三年預估（萬元）</h3><div class="chart" id="c-3y"></div></div>
+  </div>
+  <p class="src" style="margin-top:16px" data-anim>單一校區每月固定支出 10,688 元，每單金流手續費 1.25 元；75 單＝15 家店 × 每店每天 5 份。營所稅以 20% 估算，課稅所得 12 萬元以下免稅。</p>
+  <div class="notes"><p>先看最關鍵的一個數字：損益兩平點。一個校區每個月的固定支出大約 10,688 元，加上每單 1.25 元的金流手續費。只要合作 15 家店、每家每天賣 5 份，也就是每天 75 單，就能打平。（按一下）三年的規劃是：第一年深耕北科商圈，合作 20 家店、每天 100 單，營收 22.8 萬元，稅後淨利約 5.5 萬元；第二年複製到大台北 3 所大學，營收約 66.7 萬元；第三年擴大到全台 6 座大學城，營收約 134.6 萬元、稅後淨利約 55.4 萬元。大約 1.2 年就能回收最初的 10 萬元。</p></div>
+</section>
+
+<!-- 14 永續影響 -->
+<section class="slide" data-title="永續影響與成長路線" data-sec="45" data-enter="impact" data-steps="3">
+  <p class="kicker" data-anim>永續影響與成長路線</p>
+  <h2 data-anim>三年救下 32 萬份餐點</h2>
+  <div class="body" style="margin-top:56px">
+    <div class="impact">
+      <div data-anim><p class="big key"><b class="cu" data-v="320,400">320,400</b> <span>份</span></p><p>救下的餐點</p></div>
+      <div data-anim><p class="big"><b class="cu" data-v="576.7">576.7</b> <span>公噸 CO₂e</span></p><p>減少的碳排</p></div>
+      <div data-anim><p class="big"><b class="cu" data-v="1,602">1,602</b> <span>萬元</span></p><p>學生省下的餐費</p></div>
+    </div>
+    <div class="grow">
+      <ol class="route" id="route">
+        <li data-anim>第一年<b>北科周邊</b></li>
+        <li data-anim>第二年<b>大台北 3 校</b></li>
+        <li data-anim>第三年<b>全台 6 座大學城</b></li>
+      </ol>
+      <ul class="sdg" data-anim aria-label="對應的聯合國永續發展目標">
+        <li style="background:#DDA63A;color:#0F271D"><b>2</b>消除飢餓</li>
+        <li style="background:#BF8B2E;color:#0F271D"><b>12</b>責任消費與生產</li>
+        <li style="background:#3F7E44"><b>13</b>氣候行動</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src" data-anim>三年累計預估值，以每份便當約減少 1.8 公斤碳排計算</p>
+  <div class="notes"><p>我們不只想賺錢，也想真的減少浪費。以每救一份便當約減少 1.8 公斤碳排計算，三年預計能救下約 32 萬份餐點、減少約 577 公噸碳排，幫大學生省下超過 1,600 萬元餐費。這也對應聯合國永續發展目標的 SDG 2、12、13。成長路線上，我們先把一個校區做好，再複製到大台北 3 所大學，第三年拓展到全台 6 座大學城。</p></div>
+</section>
+
+<!-- 15 團隊：四個公仔站上展示台，工作量比例刻在台子正面 -->
+<section class="slide" data-title="組員分工" data-sec="30" data-enter="team">
+  <p class="kicker" data-anim>組員分工</p>
+  <h2 data-anim>四個人，四個角色</h2>
+  <div class="mate" style="left:130px"><div class="ped"></div><img src="assets/team/huang.png" alt="黃定宥的公仔"><p class="pct">55%</p><div class="who"><b>黃定宥</b><span>專案統籌・簡報與計畫書</span></div></div>
+  <div class="mate" style="left:470px"><div class="ped"></div><img src="assets/team/li.png" alt="李沅瑾的公仔"><p class="pct">15%</p><div class="who"><b>李沅瑾</b><span>網頁與產品</span></div></div>
+  <div class="mate" style="left:810px"><div class="ped"></div><img src="assets/team/hsu.png" alt="徐瑞境的公仔"><p class="pct">15%</p><div class="who"><b>徐瑞境</b><span>行銷推廣</span></div></div>
+  <div class="mate" style="left:1150px"><div class="ped"></div><img src="assets/team/fan.png" alt="范文慈的公仔"><p class="pct">15%</p><div class="who"><b>范文慈</b><span>財務營運</span></div></div>
+  <div class="notes"><p>最後介紹我們的團隊。我是黃定宥，負責專案統籌，包含網頁簡報和專案計畫書；李沅瑾負責網頁與產品，徐瑞境負責行銷推廣，范文慈負責財務營運。我們每週固定開會看訂單數據、調整策略。</p></div>
+</section>
+
+<!-- 16 結語 -->
+<section class="slide center" data-title="結語與 Q&amp;A" data-sec="20" data-fx="text:謝謝">
+  <h2 class="sr">謝謝</h2>
+  <p class="sub" style="font-size:48px" data-anim>讓學生省錢、老闆少虧一點、地球少一點浪費</p>
+  <p class="meta" style="margin:24px 0 72px" data-anim>歡迎提問</p>
+  <div class="notes"><p>珍食同萌從一個很簡單的念頭出發：想省錢吃飯，又不想吃微波食品。我們希望讓學生省錢、老闆少虧一點、地球也少一點食物浪費。以上是我們的報告，謝謝大家，歡迎提問。</p></div>
+</section>
+
+</main>
+<div id="near" aria-hidden="true"><div class="near-in"></div></div>
+
+<div id="bar"></div>
+<aside id="notes" aria-label="講稿" hidden></aside>
+<div class="ctl"><button id="prev" aria-label="上一步">←</button><span id="count"></span><button id="next" aria-label="下一步">→</button></div>
+
+<!-- 編輯模式存下來的調整，按 E 修改；說明見下方「編輯模式」 -->
+<script id="edits" type="application/json">[
+{"k":"4:1","t":"h2","x":0,"y":0,"s":1,"was":"珍食同萌：校門口小店的晚鳥惜食盲盒","html":"珍食同萌：學校商圈的晚鳥惜食盲盒"},
+{"k":"4:2.0","t":"p","x":0,"y":0,"s":1,"was":"每天晚上八點，校門口小店把剩下的餐點做成盲盒上架。","html":"每天晚上八點，商店會把剩下的餐點做成盲盒上架。"},
+{"k":"4:2.2","t":"p.big","x":463,"y":77,"s":1},
+{"k":"2:3.1.1","t":"p","x":17,"y":80,"s":1},
+{"k":"2:3.1.0","t":"div","x":20,"y":57,"s":1},
+{"k":"2:3.0.0","t":"p.big","x":-2,"y":42,"s":1},
+{"k":"2:3.0.1","t":"p.big","x":-6,"y":33,"s":1},
+{"k":"10:1.2.2","t":"li","x":-79,"y":341,"s":1.089},
+{"k":"10:1.2.2.0","t":"b","x":-97,"y":1582,"s":1},
+{"k":"14:3","t":"p.src","x":0,"y":0,"s":1,"del":1},
+{"k":"9:1","t":"h2","x":0,"y":0,"s":1,"was":"五個步驟，從開賣到集點","html":"免下載網頁：學生 10 秒鎖貨，店家一掃即核銷"},
+{"k":"7:3","t":"p.src","x":0,"y":0,"s":1,"del":1},
+{"k":"2:1","t":"h2","x":0,"y":0,"s":1,"was":"大學生月底錢包空空","html":"外食通膨重擊：大學生餐費破萬，六成喊生活費不夠"},
+{"k":"2:2.0.1","t":"img","x":553,"y":41,"s":1},
+{"k":"3:2.1.0","t":"span.big","x":0,"y":0,"s":1,"del":1},
+{"k":"3:2.1","t":"p.waste","x":0,"y":0,"s":1,"del":1},
+{"k":"3:3","t":"p.src","x":0,"y":0,"s":1,"del":1}
+]</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const G = window.gsap || null, E = window.echarts || null;
+if (G) G.ticker.lagSmoothing(0);   // 電腦卡頓時照實際時間走，影片不會拖很久才開始
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const stage = $('stage'), slides = [...document.querySelectorAll('.slide')];
+let cur = 0, step = 0, busy = false, K = 1;
+let lag = 0;   // 平移換頁時是 1.15：進場動畫（數字跳動、圖表、時間線、便當）等鏡頭停下才開始
+
+function fit(){ K = Math.min(innerWidth / 1600, innerHeight / 900); stage.style.transform = `translate(-50%,-50%) scale(${K})`; document.documentElement.style.setProperty('--k', K); }
+
+/* ---------- 粒子（規格見 CLAUDE.md「粒子」） ----------
+   兩層畫在同一張畫布，各有自己的透明度：
+   word：封面「珍食同萌」、結尾「謝謝」的聚字粒子（100%）
+   fly ：內容頁的螢火蟲光暈＋滑鼠拖尾（40%） */
+const FLY = .4, FLY_VIDEO = .12;                       // 內容頁透明度；播影片時再調暗
+const SCATTER = 800, FLY_IN = 1000, FLY_OUT = 600;     // 毫秒：字散開、螢火蟲淡入、螢火蟲淡出
+const cv = document.getElementById('fx'), ctx = cv.getContext('2d');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const layer = () => ({ v: 0, from: 0, to: 0, t0: 0, d: 1 });
+const word = layer(), fly = layer(), mouse = { x: -9999, y: -9999, t: 0 };
+let W = 0, H = 0, P = [], F = [], trail = [], fxSpec = '', gatherAt = 0, last = 0, acc = 0;
+
+function fade(l, to, delay, d){ l.from = l.v; l.to = to; l.t0 = performance.now() + delay; l.d = d; if (reduce) l.v = to; }
+function stepFade(l, now){ const u = Math.min(1, Math.max(0, (now - l.t0) / l.d)); l.v = l.from + (l.to - l.from) * u * u * (3 - 2 * u); }
+function sizeCanvas(){ const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; ctx.setTransform(d, 0, 0, d, 0, 0); }
+// 數量依螢幕面積增減：1440×900 約 5200 顆聚字、65 隻螢火蟲
+function makeParticles(){
+  const fit = (list, n, make) => { list.length = Math.min(list.length, n); while (list.length < n) list.push(make()); };
+  fit(P, Math.round(Math.min(7000, Math.max(1600, W * H / 250))), () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-.25, .25), vy: rnd(-.25, .25), tx: null, ty: null, k: .5, r: rnd(.8, 2.3), gold: Math.random() < .35 }));
+  fit(F, Math.round(Math.min(140, Math.max(20, W * H / 20000))), () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-.15, .15), vy: rnd(-.12, .12), r: rnd(7, 30), ph: rnd(0, 6.28), sp: rnd(.5, 1.2) }));
+}
+// 螢火蟲光暈先畫好一張，每隻只要縮放貼上
+const glow = document.createElement('canvas'); glow.width = glow.height = 128;
+{ const g = glow.getContext('2d'), c = g.createRadialGradient(64, 64, 0, 64, 64, 64); c.addColorStop(0, 'rgba(255,236,170,1)'); c.addColorStop(.35, 'rgba(232,199,106,.6)'); c.addColorStop(1, 'rgba(232,199,106,0)'); g.fillStyle = c; g.fillRect(0, 0, 128, 128); }
+
+function textTargets(text){
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
+  const fs = Math.min(W * .74 / text.length, H * .36);
+  g.font = `900 ${fs}px "Noto Serif TC", serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  g.fillText(text, W / 2, H * .33);
+  const data = g.getImageData(0, 0, W, H).data, pts = [];
+  for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) if (data[(y * W + x) * 4 + 3] > 128) pts.push([x, y]);
+  for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pts[i]; pts[i] = pts[j]; pts[j] = t; }
+  return pts;
+}
+function aim(text){
+  const pts = textTargets(text), use = Math.min(pts.length, Math.round(P.length * .9));
+  P.forEach((p, i) => { const on = i < use; p.tx = on ? pts[i][0] : null; p.ty = on ? pts[i][1] : null; p.k = on ? 1.1 : .5; if (reduce && on) { p.x = p.tx; p.y = p.ty; } });
+}
+function scatter(){
+  for (const p of P) {
+    if (p.tx === null) continue;
+    const a = Math.atan2(p.y - H * .33, p.x - W / 2) + rnd(-.7, .7), s = rnd(8, 26) * W / 1440;
+    p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; p.tx = p.ty = null;
+  }
+}
+// 換頁時呼叫。前一層還看得見才需要等它退場，所以快速來回也能從目前的狀態接著變
+function setFx(spec){
+  if (spec === fxSpec) return;
+  const text = spec.split(':')[1];
+  if (!fxSpec && text) word.v = 1;   // 剛開啟簡報：粒子直接從四周飛入
+  fxSpec = spec;
+  if (text) {
+    const wait = fly.v > .01 ? FLY_OUT : 0;
+    aim(text); gatherAt = performance.now() + wait;
+    fade(fly, 0, 0, FLY_OUT); fade(word, 1, wait, SCATTER);
+  } else {
+    const wait = word.v > .01 ? SCATTER : 0;
+    scatter(); fade(word, 0, 0, SCATTER); fade(fly, FLY, wait, FLY_IN);
+  }
+  if (reduce) draw(0);
+}
+function dimFly(v){ fade(fly, v, 0, 500); $('near').classList.toggle('off', v < FLY); if (reduce) draw(0); }   // 播短影音時，近景光斑也收起來
+function resizeFx(){ sizeCanvas(); makeParticles(); const text = fxSpec.split(':')[1]; if (text) aim(text); if (reduce) draw(0); }
+
+function tickWord(){
+  const R = 90, R2 = R * R;
+  for (const p of P) {
+    if (p.tx !== null) { p.vx += (p.tx - p.x) * .05; p.vy += (p.ty - p.y) * .05; p.vx *= .82; p.vy *= .82; }
+    else { p.vx += rnd(-.015, .015); p.vy += rnd(-.015, .015); if (Math.hypot(p.vx, p.vy) > .6) { p.vx *= .95; p.vy *= .95; } }
+    const dx = p.x - mouse.x, dy = p.y - mouse.y, d2 = dx * dx + dy * dy;
+    if (d2 < R2 && d2 > .01) { const d = Math.sqrt(d2), f = (1 - d / R) * 4; p.vx += dx / d * f; p.vy += dy / d * f; }
+    p.x += p.vx; p.y += p.vy;
+    if (p.tx === null && fxSpec !== 'fly') { if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10; if (p.y < -10) p.y = H + 10; else if (p.y > H + 10) p.y = -10; }
+  }
+}
+function tickFly(){
+  for (const p of F) { p.x += p.vx; p.y += p.vy; if (p.x < -30) p.x = W + 30; else if (p.x > W + 30) p.x = -30; if (p.y < -30) p.y = H + 30; else if (p.y > H + 30) p.y = -30; }
+  for (const q of trail) { q.x += q.vx; q.y += q.vy; q.vy += .02; q.life -= 1 / 60; }   // 約 1 秒淡出
+  trail = trail.filter(q => q.life > 0);
+}
+function draw(now){
+  ctx.clearRect(0, 0, W, H);
+  if (fly.v > .002) {
+    for (const p of F) {
+      ctx.globalAlpha = fly.v * Math.min(1, (.25 + .55 * (.5 + .5 * Math.sin(now / 1000 * p.sp + p.ph))) * 1.3);   // 呼吸閃爍，亮度 +30%
+      ctx.drawImage(glow, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+    }
+    for (const q of trail) { ctx.globalAlpha = fly.v * q.life; ctx.fillStyle = q.gold ? '#E8C76A' : '#FFF8E6'; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * q.life + .3, 0, 6.2832); ctx.fill(); }
+  }
+  if (word.v > .002) {
+    ctx.globalAlpha = word.v;
+    for (const gold of [false, true]) {
+      ctx.fillStyle = gold ? '#E8C76A' : '#FFF8E6';
+      for (const p of P) if (p.gold === gold) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.k, 0, 6.2832); ctx.fill(); }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+// 動作固定以每秒 60 步計算，60Hz 和 120Hz 螢幕速度一樣
+function loop(now){
+  acc = Math.min(acc + now - last, 250); last = now;
+  stepFade(word, now); stepFade(fly, now);
+  const wordOn = fxSpec === 'fly' ? word.v > .002 : now >= gatherAt;
+  for (; acc >= 1000 / 60; acc -= 1000 / 60) { if (wordOn) tickWord(); tickFly(); }
+  draw(now); requestAnimationFrame(loop);
+}
+addEventListener('pointermove', e => {
+  const now = performance.now(), x = e.clientX, y = e.clientY;
+  if (!reduce && fxSpec === 'fly' && now >= fly.t0) {   // 第 2 頁的螢火蟲開始淡入後才有拖尾
+    const fresh = now - mouse.t > 120, dx = fresh ? 0 : x - mouse.x, dy = fresh ? 0 : y - mouse.y;
+    const n = Math.min(12, 1 + Math.round(Math.hypot(dx, dy) / 8));
+    for (let i = 0; i < n; i++) { const u = i / n; trail.push({ x: x - dx * u, y: y - dy * u, vx: rnd(-.8, .8), vy: rnd(-.8, .8), life: 1, gold: Math.random() < .6, r: rnd(1.5, 3.5) }); }
+    if (trail.length > 500) trail.splice(0, trail.length - 500);
+  }
+  mouse.x = x; mouse.y = y; mouse.t = now;
+});
+
+/* ---------- ECharts：每次翻到該頁都重播 ---------- */
+const charts = {};
+const SERIF = '"Noto Serif TC","Songti TC",serif', SANS = '"Noto Sans TC","PingFang TC",sans-serif';
+const GRID = { lineStyle: { color: 'rgba(255,248,230,.1)' } }, AXIS = { lineStyle: { color: 'rgba(255,248,230,.3)' } };
+const tickText = { color: 'rgba(255,248,230,.75)', fontSize: 20 };
+const base = { color: ['#E8C76A', '#8CC48A', '#FFF8E6', '#7FB7B0'], textStyle: { fontFamily: SANS, color: '#FFF8E6' }, animationDuration: reduce ? 0 : 1400, animationEasing: 'cubicOut' };
+function chart(id, option){
+  if (!E) return;
+  if (!charts[id]) charts[id] = E.init($(id), null, { renderer: 'svg' });
+  const c = charts[id], put = () => c.setOption({ ...base, ...option });
+  c.clear(); if (c._wait) c._wait.kill(); c._wait = null;
+  if (lag && G) c._wait = G.delayedCall(lag, put); else put();
+}
+function enterMotive(){
+  // 金色留給 2,443，這裡用綠色
+  chart('c-donut', {
+    series: [{ type: 'pie', radius: ['66%', '96%'], startAngle: 90, silent: true, label: { show: false },
+      data: [{ value: 38, itemStyle: { color: '#8CC48A' } }, { value: 62, itemStyle: { color: 'rgba(255,248,230,.14)' } }] }],
+    graphic: [{ type: 'text', left: 'center', top: 'middle', style: { text: '38%', fill: '#FFF8E6', font: `900 72px ${SERIF}` } }]
+  });
+}
+/* 第 7 頁：知覺定位圖。座標由企劃書圖 1 量出：兩軸交點為 0、四邊為 ±10，只比相對位置，不顯示刻度 */
+function enterPosition(){
+  const rich = { n: { fontSize: 28, lineHeight: 38, color: '#FFF8E6' }, s: { fontSize: 20, lineHeight: 28, color: 'rgba(255,248,230,.75)' } };
+  const pt = (name, sub, x, y, position) => ({ value: [x, y], label: { position, formatter: `{n|${name}}\n{s|${sub}}` } });
+  const axisName = { color: 'rgba(255,248,230,.75)', fontSize: 28 };
+  chart('c-map', {
+    grid: { left: 40, right: 40, top: 56, bottom: 56 },
+    xAxis: { type: 'value', min: -10, max: 10, name: '價格親民度', nameLocation: 'end', nameGap: 0, nameTextStyle: { ...axisName, align: 'right', verticalAlign: 'top', padding: [20, 0, 0, 0] },
+      axisLine: { onZero: true, symbol: ['none', 'arrow'], symbolSize: [14, 18], lineStyle: { color: 'rgba(255,248,230,.45)', width: 2 } },
+      axisTick: { show: false }, axisLabel: { show: false }, splitLine: { show: false } },
+    yAxis: { type: 'value', min: -10, max: 10, name: '預訂確定性', nameLocation: 'end', nameGap: 0, nameTextStyle: { ...axisName, align: 'left', verticalAlign: 'top', padding: [-4, 0, 0, 24] },
+      axisLine: { onZero: true, symbol: ['none', 'arrow'], symbolSize: [14, 18], lineStyle: { color: 'rgba(255,248,230,.45)', width: 2 } },
+      axisTick: { show: false }, axisLabel: { show: false }, splitLine: { show: false } },
+    series: [
+      { name: '競爭者', type: 'scatter', silent: true, symbolSize: 26, itemStyle: { color: '#FFF8E6' },
+        label: { show: true, distance: 16, rich }, animationDelay: i => i * 180,
+        // 右上象限（便宜又買得到）淡淡標出來，跟企劃書圖 1 一樣
+        markArea: { silent: true, itemStyle: { color: 'rgba(140,196,138,.1)' }, data: [[{ coord: [0, 0] }, { coord: [10, 10] }]] },
+        data: [pt('傳統正價外食', '便當、外送平台', -7.2, 5.1, 'right'), pt('現有惜食 App', '如 Tasteme', 1.6, 4.2, 'right'),
+               pt('超商即期品', 'i 珍食、友善食光', 4.4, -3.5, 'left'), pt('校園團購群組', 'FB、LINE 社團', 5.8, -6.9, 'left')] }
+    ]
+  });
+  // 珍食同萌最後出現：等四個競爭者都就位，光核和發光字才亮起來
+  clearTimeout(glowWait); $('us').classList.remove('lit'); glowCv.classList.remove('on');
+  glowWait = setTimeout(startGlow, reduce ? 0 : (lag + 1.5) * 1000);
+}
+const glowCv = $('glowfx'), gctx = glowCv.getContext('2d'), glowBox = $('glow'), glowSlide = glowBox.closest('.slide'), glowVid = document.createElement('video');
+let glowWait = 0, glowOn = false;
+glowVid.muted = glowVid.playsInline = glowVid.loop = true; glowVid.preload = 'auto';
+glowVid.addEventListener('error', () => glowBox.classList.add('dot')); glowVid.src = encodeURI('assets/動畫/發光.mp4');
+function startGlow(){
+  if (!glowSlide.classList.contains('on')) return;   // 還沒亮就翻走了
+  $('us').classList.add('lit');
+  glowVid.currentTime = 0; if (!reduce) glowVid.play().catch(() => {});
+  if (!glowOn) { glowOn = true; drawGlow(); }
+}
+function drawGlow(){
+  if (!glowSlide.classList.contains('on')) {   // 換頁時光跟著這一頁一起移出畫面，整頁收起來才停
+    glowOn = false; glowVid.pause(); glowCv.classList.remove('on'); $('us').classList.remove('lit'); return;
+  }
+  const r = glowBox.getBoundingClientRect();
+  Object.assign(glowCv.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  if (glowVid.readyState > 1 && !glowVid.seeking) {
+    const w = glowCv.width, vw = glowVid.videoWidth, vh = glowVid.videoHeight;
+    gctx.drawImage(glowVid, (vw - vh) / 2, 0, vh, vh, 0, 0, w, w);   // 取正中間的正方形
+    const g = gctx.createRadialGradient(w / 2, w / 2, w * .34, w / 2, w / 2, w * .5); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+    gctx.fillStyle = g; gctx.fillRect(0, 0, w, w);   // 外圈漸暗，看不到影片的方框
+    if ($('us').classList.contains('lit') && !(reduce && busy)) glowCv.classList.add('on');
+  }
+  requestAnimationFrame(drawGlow);
+}
+function enterFinance(){
+  const xs = Array.from({ length: 25 }, (_, i) => i * 5);   // 每天 0–120 單，每月以 30 天計
+  chart('c-be', {
+    grid: { left: 8, right: 24, top: 64, bottom: 44, containLabel: true },
+    legend: { top: 4, left: 0, itemWidth: 40, itemGap: 32, textStyle: { color: '#FFF8E6', fontSize: 28 }, data: ['營收', '成本'] },
+    xAxis: { type: 'value', max: 120, interval: 30, name: '每天訂單數', nameLocation: 'middle', nameGap: 36, nameTextStyle: tickText, axisLabel: tickText, splitLine: { show: false }, axisLine: AXIS },
+    yAxis: { type: 'value', max: 24000, interval: 6000, axisLabel: { ...tickText, formatter: v => v.toLocaleString('en-US') }, splitLine: GRID },
+    series: [
+      { name: '營收', type: 'line', silent: true, data: xs.map(x => [x, x * 6 * 30]), showSymbol: false, lineStyle: { width: 5 },
+        markLine: { symbol: 'none', silent: true, label: { show: false }, lineStyle: { color: 'rgba(255,248,230,.45)', type: 'dashed', width: 2 }, data: [[{ coord: [75, 0] }, { coord: [75, 13500] }]] },
+        markPoint: { symbol: 'circle', symbolSize: 24, itemStyle: { color: '#FFF8E6', borderColor: '#E8C76A', borderWidth: 5 }, data: [{ coord: [75, 13500] }],
+          label: { position: 'left', distance: 12, offset: [0, -52], color: '#FFF8E6', fontSize: 28, lineHeight: 38, fontWeight: 700, align: 'right', formatter: '每天 75 單\n月營收 13,500 元' } } },
+      { name: '成本', type: 'line', silent: true, data: xs.map(x => [x, 10688 + x * 1.25 * 30]), showSymbol: false, lineStyle: { width: 4, type: [12, 8], color: '#FFF8E6' }, itemStyle: { color: '#FFF8E6' } }
+    ]
+  });
+  const bar = (name, data, color, lag) => ({ name, type: 'bar', silent: true, data, barWidth: 76, barGap: '12%', itemStyle: { color, borderRadius: [8, 8, 0, 0] }, animationDelay: i => i * 300 + lag,
+    label: { show: true, position: 'top', color: '#FFF8E6', fontSize: 28, fontWeight: 900, fontFamily: SERIF, formatter: p => p.value.toFixed(1) } });
+  chart('c-3y', {
+    grid: { left: 0, right: 0, top: 64, bottom: 8, containLabel: true },
+    legend: { top: 4, left: 0, itemWidth: 24, itemGap: 32, textStyle: { color: '#FFF8E6', fontSize: 28 } },
+    xAxis: { type: 'category', data: ['第一年', '第二年', '第三年'], axisLine: AXIS, axisTick: { show: false }, axisLabel: { color: '#FFF8E6', fontSize: 28, margin: 12 } },
+    yAxis: { type: 'value', max: 150, show: false },
+    series: [bar('營收', [22.8, 66.7, 134.6], '#E8C76A', 0), bar('稅後淨利', [5.5, 24.9, 55.4], '#8CC48A', 120)]
+  });
+}
+
+/* ---------- 10 短影音：夜市背景，再按 → 鏡頭飛進李軟井的手機 ---------- */
+const scene = $('scene'), market = $('market'), vid = $('vid'), promo = $('promo'), vtext = document.querySelector('.vtext');
+const videoSlide = scene.closest('.slide'), prodSlide = $('shot').closest('.slide');
+const SCR0 = { cx: 742, cy: 595, h: 240, rot: -16.2 };   // 影片在 1600×900 時，手機螢幕的中心、高度、往左傾的角度
+/* 舞台固定 16:9，螢幕比例不同時（MacBook 16:10、較寬的視窗）舞台外會露出底色。
+   背景影片和遮罩以舞台中心等比放大到蓋滿整個螢幕，手機螢幕的位置也跟著同一個倍數換算 */
+const mshade = videoSlide.querySelector('.mshade');
+let SCR = { ...SCR0 };
+function fitMarket(){
+  const f = Math.max(innerWidth / K / 1600, innerHeight / K / 900);
+  const box = `left:${800 - 800 * f}px;top:${450 - 450 * f}px;width:${1600 * f}px;height:${900 * f}px`;
+  market.style.cssText = mshade.style.cssText = box;
+  SCR = { cx: 800 + (SCR0.cx - 800) * f, cy: 450 + (SCR0.cy - 450) * f, h: SCR0.h * f, rot: SCR0.rot };
+}
+let zoomed = false, started = false, tl = null;
+// Safari 只允許在按鍵當下啟動有聲影片，所以先播一下再暫停，等鏡頭到位才正式播放
+// 只有真的播過才跳回開頭：連續跳轉會讓 Chrome 卡在黑畫面
+const rewind = () => { if (vid.currentTime > .3) vid.currentTime = 0; };
+function unlockVideo(){ vid.muted = false; const p = vid.play(); if (p) p.then(() => { if (!started) vid.pause(); }).catch(() => {}); }
+function playVideo(){ started = true; rewind(); vid.play().catch(() => { if (!started) return; vid.muted = true; vid.play().catch(() => {}); }); }
+function enterVideo(){ if (!reduce) market.play().catch(() => {}); }   // 減少動態時停在 poster（影片第一格）
+function resetScene(){ if (tl) tl.kill(); if (G) G.set([scene, vtext, promo], { clearProps: 'all' }); [scene, vtext, promo].forEach(e => e.removeAttribute('style')); }
+function zoomIn(){
+  if (zoomed) return;
+  resetScene(); zoomed = true; started = false;
+  dimFly(FLY_VIDEO);
+  // 以螢幕中心為軸：放大到螢幕高約 945px、轉 +16.2° 把手機轉正、移到舞台中央
+  const S = 945 / SCR.h, to = { x: 800 - SCR.cx, y: 450 - SCR.cy, rotation: -SCR.rot, scale: S };
+  if (!G || reduce) {
+    scene.style.transformOrigin = `${SCR.cx}px ${SCR.cy}px`;
+    scene.style.transform = `translate(${to.x}px,${to.y}px) rotate(${to.rotation}deg) scale(${S})`;
+    scene.style.opacity = .28; vtext.style.opacity = 0; promo.style.opacity = 1; playVideo(); return;
+  }
+  unlockVideo();
+  G.set(scene, { transformOrigin: `${SCR.cx}px ${SCR.cy}px` });
+  tl = G.timeline()
+    .to(vtext, { opacity: 0, x: -60, duration: .5, ease: 'power2.in' })
+    .to(scene, { ...to, duration: 1.6, ease: 'power3.inOut' }, .2)
+    .add(playVideo, 1.25)
+    .fromTo(promo, { opacity: 0, scale: .9 }, { opacity: 1, scale: 1, duration: .6, ease: 'power2.out' }, 1.25)
+    .to(scene, { opacity: .28, filter: 'blur(6px)', duration: .6 }, 1.4);
+}
+function zoomOut(instant){
+  if (!zoomed) return;
+  zoomed = started = false; vid.pause(); dimFly(FLY);
+  if (!G || reduce || instant === true) return resetScene();
+  tl.kill();
+  tl = G.timeline({ onComplete: resetScene })
+    .to(promo, { opacity: 0, scale: .9, duration: .4 })
+    .to(scene, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1, filter: 'blur(0px)', duration: 1.1, ease: 'power3.inOut' }, .1)
+    .to(vtext, { opacity: 1, x: 0, duration: .5 }, '-=.3');
+}
+vid.addEventListener('ended', () => { if (started && slides[cur] === videoSlide) go(cur + 1); });   // 播完自動到下一頁
+
+/* ---------- 9 → 10 特別轉場：第 9 頁的手機飛進夜市裡李軟井的手上 ----------
+   只有「第 9 頁往後翻」走這條，其他換頁照常。手機位置在按下的當下量，編輯模式移動過也對得準 */
+function flyIntoMarket(out, inn){
+  busy = true;
+  const hand = out.querySelector('.handset'), img = hand.querySelector('img');
+  const s = stage.getBoundingClientRect(), r = hand.getBoundingClientRect();
+  const cx = (r.left + r.width / 2 - s.left) / K, cy = (r.top + r.height / 2 - s.top) / K;   // 手機中心（舞台座標）
+  const S = SCR.h / img.offsetHeight;   // 手機螢幕縮到影片裡的螢幕高 240px
+  const rest = [...out.querySelectorAll('[data-anim]')].filter(e => e !== hand), texts = inn.querySelectorAll('[data-anim]');
+  G.killTweensOf([hand, ...rest]); G.set([hand, ...rest], { clearProps: 'opacity,transform' });
+  resetScene(); G.set(scene, { opacity: 0 }); G.set(texts, { opacity: 0 });
+  out.style.zIndex = 2;   // 舊頁疊在新頁上面，手機才飛得過夜市
+  inn.classList.add('on'); cur = slides.indexOf(inn); step = 0; ui();
+  market.currentTime = 0; market.play().catch(() => {});
+  swapShot(SHOTS[0]);   // 第 9 頁停在第 5 步時，手機換回首頁，跟影片裡的螢幕一致
+  G.timeline({ onComplete(){
+      G.set([hand, ...rest], { clearProps: 'opacity,transform' }); out.classList.remove('on'); out.style.zIndex = '';
+      G.set(scene, { clearProps: 'opacity,transform,filter' }); busy = false;
+    } })
+    .to(rest, { opacity: 0, y: -20, duration: .4, ease: 'power2.in' })   // 文字和電腦一起淡出
+    .to(hand, { x: 800 - cx, y: 450 - cy, scale: 1.08, duration: .6, ease: 'power2.inOut' }, .1)
+    .fromTo(scene, { opacity: 0, scale: 1.18, filter: 'blur(26px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 1.4, ease: 'power2.out' }, .45)
+    .to(hand, { x: SCR.cx - cx, y: SCR.cy - cy, scaleX: S * .84, scaleY: S, rotation: SCR.rot, duration: 1.1, ease: 'power3.inOut' }, .75)   // .84：配合影片裡螢幕的透視
+    .to(hand, { opacity: 0, duration: .35 }, '-=.2')   // 對準後讓位給影片裡的螢幕
+    .fromTo(texts, { opacity: 0, y: (i, el) => shiftY(el) + 34 }, { opacity: 1, y: (i, el) => shiftY(el), duration: .7, stagger: .1, ease: 'power3.out', clearProps: 'opacity,transform' }, '-=.3');
+}
+
+/* ---------- 共用：數字從 0 跳到目標值（1.5 秒，先快後慢）----------
+   目標值寫在 data-v；寬度先固定成目標值的寬度，單位不會跟著晃 */
+function countUp(root, gap = .3){
+  root.querySelectorAll('.cu').forEach((el, i) => {
+    const v = el.dataset.v, end = +v.replace(/,/g, ''), dec = (v.split('.')[1] || '').length, comma = v.includes(',');
+    const fmt = n => comma ? n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : n.toFixed(dec);
+    if (el._t) el._t.kill();
+    el.style.minWidth = ''; el.textContent = v;
+    if (!G || reduce) return;
+    el.style.minWidth = el.offsetWidth + 'px';
+    const o = { n: 0 }; el.textContent = fmt(0);
+    el._t = G.to(o, { n: end, duration: 1.5, delay: .3 + i * gap + lag, ease: 'power3.out', onUpdate: () => { el.textContent = fmt(o.n); }, onComplete: () => { el.textContent = v; } });
+  });
+}
+
+/* ---------- 6 市場分析一：83%、70%、75% 依序跳動 ---------- */
+const trendSlide = document.querySelector('.trend').closest('.slide');
+function enterTrend(){ countUp(trendSlide); }
+
+/* ---------- 8 商業模式：時間線一節一節畫出；按 → 錢幣切開，44 飛向店家、6 飛向平台 ---------- */
+const line4 = [...$('line4').children], coin = $('coin'), coinUs = $('coin-us'), shares = [$('share-shop'), $('share-us')], fee = $('fee');
+let bizTl = null;
+function bizReset(){
+  if (bizTl) bizTl.kill();
+  [coin, ...shares, fee].forEach(e => e.classList.add('wait'));
+  if (G) G.set([coin, coinUs, ...shares, ...shares.map(s => s.children[0]), ...shares.map(s => s.children[1]), fee], { clearProps: 'all' });
+  coinUs.removeAttribute('transform');   // 錢幣還沒切開
+}
+function enterBiz(){
+  bizReset();
+  if (!G || reduce) { G && G.set(line4, { clearProps: 'all' }); return; }
+  G.set(line4, { opacity: 0, y: 34, '--g': 0 });
+  bizTl = G.timeline({ delay: .3 + lag });
+  line4.forEach((li, i) => {
+    bizTl.to(li, { opacity: 1, y: 0, duration: .45, ease: 'power3.out' }, i * .6);                       // 節點出現
+    if (i < line4.length - 1) bizTl.to(li, { '--g': 1, duration: .45, ease: 'power1.inOut' }, i * .6 + .25);   // 畫到下一個節點
+  });
+  bizTl.add(() => G.set(line4, { clearProps: 'all' }));
+}
+function bizNext(){
+  if (bizTl) bizTl.progress(1);   // 時間線還沒畫完就按 →：直接畫完
+  [coin, ...shares, fee].forEach(e => e.classList.remove('wait'));
+  if (!G || reduce) { coinUs.setAttribute('transform', 'translate(6 -14)'); return; }
+  // 44 從錢幣的白色大塊、6 從金色小塊出發（錢幣 296px 對應 viewBox 220）
+  const c = coin.getBoundingClientRect(), u = 296 / 220;
+  const from = [[-30 * u, 30 * u], [30 * u, -75 * u]].map(([dx, dy], i) => {
+    const b = shares[i].children[0].getBoundingClientRect();
+    return { x: (c.left + c.width / 2 - b.left - b.width / 2) / K + dx, y: (c.top + c.height / 2 - b.top - b.height / 2) / K + dy };
+  });
+  bizTl = G.timeline()
+    .fromTo(coin, { opacity: 0, scale: .85 }, { opacity: 1, scale: 1, duration: .5, ease: 'power3.out' })
+    .to(coinUs, { x: 6, y: -14, duration: .45, ease: 'power2.out' }, .7)                                    // 切開：平台那塊往右上拉開
+    .fromTo(shares.map(s => s.children[1]), { opacity: 0 }, { opacity: 0, duration: 0 }, 0)                 // 說明文字等數字飛到再出現
+    .fromTo(shares[0].children[0], { ...from[0], scale: .4, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: .8, ease: 'power3.inOut' }, .95)
+    .fromTo(shares[1].children[0], { ...from[1], scale: .4, opacity: 0 }, { x: 0, y: 0, scale: 1, opacity: 1, duration: .8, ease: 'power3.inOut' }, 1.1)
+    .to(shares.map(s => s.children[1]), { opacity: 1, duration: .4, stagger: .1 }, 1.75)
+    .fromTo(fee, { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: .7, ease: 'power3.out' }, 2)
+    .add(() => G.set([coin, ...shares.map(s => s.children[0]), ...shares.map(s => s.children[1]), fee], { clearProps: 'opacity,transform,scale' }));
+}
+function bizPrev(){ bizReset(); if (G) G.set(line4, { clearProps: 'all' }); }
+
+/* ---------- 9 產品：五個步驟依序亮起，手機畫面跟著換 ---------- */
+const flowLis = [...prodSlide.querySelectorAll('.flow li')], shot = $('shot');
+const SHOTS = [1, 2, 3, 4, 5].map(n => `assets/screen/phone-${n}.jpg`);
+SHOTS.forEach(s => { new Image().src = s; });   // 先載好，切換時不會閃白
+function swapShot(src){
+  if (shot.getAttribute('src') === src) return;
+  if (!G || reduce) { shot.src = src; return; }
+  G.killTweensOf(shot);
+  G.to(shot, { opacity: 0, duration: .18, ease: 'power1.in', onComplete(){ shot.src = src; G.to(shot, { opacity: 1, duration: .3, clearProps: 'opacity' }); } });
+}
+function flowAt(k){ flowLis.forEach((li, i) => { li.classList.toggle('now', i === k); li.classList.toggle('done', i < k); }); swapShot(SHOTS[k]); }
+function enterFlow(){ flowAt(0); }
+function flowStep(){ flowAt(step); }
+
+/* ---------- 14 永續影響：三個數字跳動；按 → 成長路線一個點一個點亮起 ---------- */
+const impactSlide = $('route').closest('.slide'), routeLis = [...$('route').children];
+function enterImpact(){ countUp(impactSlide, .25); routeLis.forEach(li => li.classList.remove('lit')); }
+function routeNext(){ routeLis[step - 1].classList.add('lit'); }
+function routePrev(){ routeLis[step].classList.remove('lit'); }
+
+/* ---------- 3 痛點：兩個人的心聲 ----------
+   進頁：李軟井和三個泡泡一個一個冒出來 → 按 →：焰哥的泡泡，194 萬公噸跳動 → 再按 →：連結動畫把兩邊接起來
+   painSet(k) 直接擺成第 k 步的樣子（倒退、中途換頁都用它），painNext 再播下一步的動畫 */
+const painL = [...$('pain-l').querySelectorAll('.who3,.bub')], painR = [...$('pain-r').querySelectorAll('.who3,.bub')];
+const painSlide = $('pain-l').closest('.slide'), waste = $('waste'), linkP = $('link3').querySelector('p');
+const painStep = [painR.concat(waste, $('waste-src'))];   // 第 1 步才出現的東西（第 2 步是連結動畫）
+let painTl = null;
+function painSet(k){
+  if (painTl) painTl.kill();
+  const all = [...painL, ...painStep.flat()];
+  if (G) { G.killTweensOf(all); G.set(all, { clearProps: 'opacity,transform' }); }
+  painStep.forEach((els, i) => els.forEach(e => e.classList.toggle('wait', i >= k)));
+  if (k < 2) stopBeam();
+  const n = waste.querySelector('.cu'); if (n._t) n._t.kill(); n.style.minWidth = ''; n.textContent = n.dataset.v;
+}
+// 冒出來：由小放大淡入，從尖角那一側長出來，每個間隔 0.3 秒
+const pop = (tl, els, at) => tl.fromTo(els, { opacity: 0, scale: .8 }, { opacity: 1, scale: 1, duration: .45, ease: 'power2.out', stagger: .3, clearProps: 'opacity,transform' }, at);
+function enterPain(){
+  painSet(0);
+  if (!G || reduce) return;
+  painTl = G.timeline({ delay: .4 + lag }); pop(painTl, painL, 0);
+}
+function painNext(){
+  if (painTl) painTl.progress(1);   // 上一步還沒播完就按 →：直接播完
+  painSet(step);
+  if (step === 2) return startBeam();
+  if (!G || reduce) return;
+  painTl = G.timeline();
+  pop(painTl, painR, 0);
+  painTl.fromTo([waste, $('waste-src')], { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .6, ease: 'power3.out', clearProps: 'opacity,transform' }, 1.2)
+    .add(() => countUp(waste, 0), 1.2);
+}
+function painPrev(){ painSet(step); }
+
+// 連結動畫：兩道光在第 2.2 秒相遇，那一句話在這時浮出來；減少動態時直接停在最後的光帶
+const beamCv = $('beamfx'), bctx = beamCv.getContext('2d'), beamBox = $('beam'), linkVid = document.createElement('video');
+const MEET = 2.2;
+let beamOn = false, beamT0 = 0;
+linkVid.muted = linkVid.playsInline = true; linkVid.preload = 'auto'; linkVid.src = encodeURI('assets/動畫/連結動畫.mp4');
+function drawBeam(){
+  if (!beamOn) return;
+  const r = beamBox.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), w = Math.round(r.width * d), h = Math.round(r.height * d);
+  if (beamCv.width !== w || beamCv.height !== h) { beamCv.width = w; beamCv.height = h; }
+  Object.assign(beamCv.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  if (linkVid.readyState > 1 && !linkVid.seeking) {
+    const vw = linkVid.videoWidth, vh = linkVid.videoHeight, sw = Math.min(vw, vh * r.width / r.height);   // 從影片正中間裁出和佔位框一樣比例的範圍
+    bctx.drawImage(linkVid, (vw - sw) / 2, 0, sw, vh, 0, 0, w, h);
+    for (const [x, y] of [[w, 0], [0, h]]) {   // 四邊漸暗：光從泡泡邊緣柔柔地長出來，也看不到影片的方框
+      const g = bctx.createLinearGradient(0, 0, x, y); g.addColorStop(.02, '#000'); g.addColorStop(.16, 'rgba(0,0,0,0)'); g.addColorStop(.84, 'rgba(0,0,0,0)'); g.addColorStop(.98, '#000');
+      bctx.fillStyle = g; bctx.fillRect(0, 0, w, h);
+    }
+    beamCv.classList.add('on');
+  }
+  if (linkP.classList.contains('wait') && (reduce || linkVid.currentTime >= MEET || performance.now() - beamT0 > 4000)) {   // 影片載不到也會出現文字
+    linkP.classList.remove('wait');
+    if (G && !reduce) G.fromTo(linkP, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .6, ease: 'power3.out', clearProps: 'opacity,transform' });
+  }
+  requestAnimationFrame(drawBeam);
+}
+function startBeam(){ beamOn = true; beamT0 = performance.now(); if (reduce) linkVid.currentTime = 4.7; else linkVid.play().catch(() => {}); drawBeam(); }
+function stopBeam(){
+  beamOn = false; beamCv.classList.remove('on'); linkVid.pause(); if (linkVid.currentTime > 0) linkVid.currentTime = 0;
+  if (G) { G.killTweensOf(linkP); G.set(linkP, { clearProps: 'opacity,transform' }); } linkP.classList.add('wait');
+}
+
+/* ---------- 4 解決方案：便當動畫每次進頁從頭播一次，停在貼好貼紙的最後一格 ----------
+   動態 WebP 沒有「重播」：換一個新網址才會從第一格開始。
+   網站上先下載一次存成 Blob，每次產生新的 blob 網址；直接開檔案時讀不到 Blob，就在網址後面加號碼 */
+const bento = $('bento'), BENTO = 'assets/bento.webp';
+let bentoBlob = null, bentoUrl = '', bentoN = 0;
+if (!reduce && location.protocol.startsWith('http')) fetch(BENTO).then(r => r.ok ? r.blob() : null).then(b => { bentoBlob = b; }).catch(() => {});
+function enterBento(){
+  if (reduce) return;   // 靜止圖就是最後一格
+  if (lag && G) { bento.style.visibility = 'hidden'; G.delayedCall(lag, enterBento); return; }   // 平移時先藏起來，鏡頭停下才從第一格播
+  bento.style.visibility = '';
+  if (bentoUrl) URL.revokeObjectURL(bentoUrl);
+  bentoUrl = bentoBlob ? URL.createObjectURL(bentoBlob) : '';
+  bento.src = bentoUrl || BENTO + '?' + ++bentoN;
+}
+
+/* ---------- 5 目標客群：角色卡 ----------
+   rpgOpen 依序記住打開了什麼，step 永遠等於它的長度，所以翻頁沿用 data-steps：
+   → 打開下一個還沒開的（滑鼠點開過的自然跳過），← 收起最後打開的 */
+const RPG = ['a', 'b', 'tie'], ties = [...document.querySelectorAll('[data-tie]')], rpgTl = {};
+let rpgOpen = [];
+function rpgHide(k){
+  const els = k === 'tie' ? ties : [$('role-' + k)];
+  if (rpgTl[k]) { rpgTl[k].progress(1).kill(); delete rpgTl[k]; }   // 先跑到底，數字才會停在正確的值
+  if (G) G.set(els, { clearProps: 'opacity,transform,clipPath' });
+  els.forEach(e => e.classList.add('wait')); if (k !== 'tie') $('npc-' + k).classList.remove('open');
+}
+function rpgShow(k){
+  rpgOpen.push(k);
+  const els = k === 'tie' ? ties : [$('role-' + k)]; els.forEach(e => e.classList.remove('wait'));
+  if (k !== 'tie') $('npc-' + k).classList.add('open');
+  if (!G || reduce) return;
+  const q = rpgTl[k] = G.timeline();
+  if (k === 'tie') {
+    q.fromTo(ties[0], { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .6, ease: 'power1.inOut', clearProps: 'clipPath' }, 0)
+     .fromTo(ties[1], { opacity: 0 }, { opacity: 1, duration: .4, clearProps: 'opacity' }, .45)
+     .fromTo(ties.slice(2), { opacity: 0 }, { opacity: 1, duration: .8, clearProps: 'opacity' }, 1);
+    return;
+  }
+  const card = els[0], s = (edits.get(card) || { s: 1 }).s;
+  q.fromTo(card, { opacity: 0, scale: s * .85 }, { opacity: 1, scale: s, duration: .5, ease: 'power2.out', clearProps: 'opacity,transform' }, 0);
+  card.querySelectorAll('.meter i').forEach((e, i) => q.from(e, { width: 0, duration: 1.5, ease: 'power3.out' }, .3 + i * .25));
+  card.querySelectorAll('[data-n]').forEach((e, i) => { const o = { v: 0 }, end = +e.dataset.n, put = () => { e.textContent = Math.round(o.v).toLocaleString('en-US'); }; put(); q.to(o, { v: end, duration: 1.5, ease: 'power3.out', onUpdate: put }, .3 + i * .25); });
+}
+function enterRpg(){ RPG.forEach(rpgHide); rpgOpen = []; }
+function rpgNext(){ rpgShow(RPG.find(k => !rpgOpen.includes(k))); }
+function rpgPrev(){ rpgHide(rpgOpen.pop()); }
+for (const k of ['a', 'b']) $('npc-' + k).addEventListener('click', e => { e.currentTarget.blur(); if (!busy && !rpgOpen.includes(k)) { step++; rpgShow(k); } });
+
+/* ---------- 11 DEMO 內嵌網站 ----------
+   有網路載入線上版，沒有網路改載入 assets/website.html（單一檔案，離線也能操作）。
+   navigator.onLine 只知道有沒有接上網路，不知道連不連得到 GitHub Pages，所以先實際連一次（3 秒內沒回應就算離線） */
+const site = $('site'), browser = $('browser'), SITE = site.dataset.src;
+let siteMode = '';   // 'online'／'offline'
+function useSite(mode){
+  if (siteMode === mode) return;
+  siteMode = mode; site.src = mode === 'online' ? SITE : site.dataset.offline;
+  $('offline').hidden = mode === 'online';
+}
+function reachable(){
+  if (!navigator.onLine) return Promise.resolve(false);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 3000);
+  return fetch(SITE, { mode: 'no-cors', cache: 'no-store', signal: c.signal }).then(() => true, () => false).finally(() => clearTimeout(t));
+}
+function enterDemo(){ if (!siteMode) reachable().then(ok => useSite(ok ? 'online' : 'offline')); }
+addEventListener('offline', () => { if (siteMode) useSite('offline'); });
+// 開新分頁：開目前 iframe 裡的那一版
+$('open').addEventListener('click', e => { e.currentTarget.blur(); window.open(siteMode === 'offline' ? site.dataset.offline : SITE, '_blank', 'noopener'); });
+// QR Code 一律是線上網址（台下同學的手機有網路）；載不到 qrcode.js 時顯示網址文字
+if (window.QRCode) new QRCode($('qr'), { text: SITE, width: 448, height: 448, colorDark: '#0F271D', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+else { const q = $('qr'), p = document.createElement('p'); p.style.cssText = 'font:700 24px/1.4 var(--sans);white-space:nowrap;margin-bottom:24px'; p.innerHTML = 'tingyu3266.github.io/<br>zhenshi'; q.replaceWith(p); }
+function maximize(on){ browser.classList.toggle('max', on); $('max').textContent = on ? '縮小' : '放大'; }
+$('max').addEventListener('click', e => { maximize(!browser.classList.contains('max')); e.currentTarget.blur(); });
+// 滑鼠在網站裡時，方向鍵、空白鍵留給網站，不翻頁；滑鼠移出網站，焦點拿回簡報，就能照常翻頁
+// 線上版是跨網域，滑鼠一進 iframe 父頁就收不到移動，有些瀏覽器連 mouseenter 也不送，所以三個訊號一起看：
+//   1. iframe 的 mouseenter／mouseleave
+//   2. 離線版同網域，直接聽 iframe 裡的滑鼠移動
+//   3. 父頁最後收到的滑鼠位置在網站邊緣 24px 內，之後就沒再動過 → 視為已經滑進網站
+let overSite = false, lastPt = null;
+addEventListener('pointermove', e => { lastPt = { x: e.clientX, y: e.clientY }; overSite = false; });   // 父頁收得到，表示滑鼠在網站外
+site.addEventListener('mouseenter', () => { overSite = true; });
+site.addEventListener('mouseleave', () => { overSite = false; window.focus(); });
+site.addEventListener('load', () => { try { site.contentWindow.addEventListener('pointermove', () => { overSite = true; }); } catch (err) { /* 跨網域，靠 1、3 */ } });
+function inSite(){
+  if (overSite) return true;
+  if (!lastPt) return false;
+  const r = site.getBoundingClientRect(), m = 24;
+  return lastPt.x > r.left - m && lastPt.x < r.right + m && lastPt.y > r.top - m && lastPt.y < r.bottom + m;
+}
+
+/* ---------- 換頁 ----------
+   enters：翻到該頁時執行
+   steps：頁面有 data-steps 時，→ / ← 先走頁內步驟（Step 4 的動畫從這裡接） */
+/* ---------- 12 資金：四段由左到右長出來、金額跟著跳動 → 下面的項目依序淡入 ---------- */
+const split = $('split'), splitQ = q => [...split.querySelectorAll(q)];
+let fundTl = null;
+function enterFund(){
+  countUp(split);
+  if (!G || reduce) return;
+  if (fundTl) fundTl.kill();
+  const segs = splitQ('.seg'), heads = splitQ('.amt,h3'), uses = splitQ('.use li'), clearProps = 'opacity,transform';
+  G.set([...segs, ...heads, ...uses], { clearProps });
+  G.set(segs, { scaleX: 0 }); G.set([...heads, ...uses], { opacity: 0 });
+  fundTl = G.timeline({ delay: .3 + lag });   // 間隔 0.3 秒，和 countUp 的金額對齊
+  splitQ(':scope > li').forEach((li, i) => {
+    fundTl.to(li.querySelector('.seg'), { scaleX: 1, duration: .7, ease: 'power3.out', clearProps }, i * .3)
+      .to(li.querySelectorAll('.amt,h3'), { opacity: 1, duration: .4, clearProps }, i * .3);
+  });
+  fundTl.fromTo(uses, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .45, stagger: .08, ease: 'power3.out', clearProps }, 1.8);
+}
+
+/* ---------- 15 團隊：公仔由下往上依序站上展示台 → 名字淡入 → 台上的比例淡入 ---------- */
+const mates = [...document.querySelectorAll('.mate')], mateEls = q => mates.map(m => m.querySelector(q));
+const toys = mateEls('img'), whos = mateEls('.who'), pcts = mateEls('.pct');
+let teamTl = null;
+function enterTeam(){
+  if (!G || reduce) return;
+  if (teamTl) teamTl.kill();
+  const all = [...toys, ...whos, ...pcts], clearProps = 'opacity,transform';
+  G.set(all, { clearProps }); G.set(all, { opacity: 0 });
+  teamTl = G.timeline({ delay: .4 + lag })
+    .fromTo(toys, { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: .7, stagger: .15, ease: 'power3.out', clearProps })
+    .to(whos, { opacity: 1, duration: .5, stagger: .1, clearProps })
+    .to(pcts, { opacity: .7, duration: .6, stagger: .08, clearProps });
+}
+const enters = { motive: enterMotive, trend: enterTrend, position: enterPosition, biz: enterBiz, flow: enterFlow, impact: enterImpact, pain: enterPain, bento: enterBento, rpg: enterRpg, finance: enterFinance, demo: enterDemo, video: enterVideo, team: enterTeam, fund: enterFund };
+const steps = { pain: { next: painNext, prev: painPrev }, biz: { next: bizNext, prev: bizPrev }, flow: { next: flowStep, prev: flowStep }, impact: { next: routeNext, prev: routePrev }, rpg: { next: rpgNext, prev: rpgPrev }, video: { next: zoomIn, prev: zoomOut } };
+
+function ui(){
+  const s = slides[cur];
+  $('count').textContent = `${cur + 1} / ${slides.length}`;
+  $('bar').style.width = ((cur + 1) / slides.length * 100) + '%';
+  history.replaceState(null, '', '#' + (cur + 1));
+  $('notes').innerHTML = '<h4></h4>' + s.querySelector('.notes').innerHTML;
+  $('notes').firstChild.textContent = `${cur + 1}｜${s.dataset.title}｜${s.dataset.sec} 秒`;
+  $('notes').scrollTop = 0;
+}
+function rise(els, delay = 0){
+  if (G && !reduce) G.fromTo(els, { opacity: 0, y: (i, el) => shiftY(el) + 34 }, { opacity: 1, y: (i, el) => shiftY(el), duration: .7, stagger: .08, delay, ease: 'power3.out', clearProps: 'opacity,transform' });
+}
+// 頁內步驟：讓還沒出場（.wait）的元素用同樣的方式進場
+function appear(els){ if (G) { G.killTweensOf(els); G.set(els, { clearProps: 'opacity,transform' }); } els.forEach(e => e.classList.remove('wait')); rise(els); }
+function reveal(s, delay = 0){
+  rise(s.querySelectorAll('[data-anim]'), delay);
+  const f = enters[s.dataset.enter]; if (f) f();
+}
+/* ---------- 夜市街道平移（規格見 CLAUDE.md「轉場與動畫」，做法照 content/transition-preview.html） ----------
+   每頁在軌道上的位置是「第幾頁 × 1600」，鏡頭 cam.x 往右走一頁就是 1600。
+   畫面上同時只排兩頁（舊頁往左出去、新頁從右邊進來），看起來和整條軌道一起移動一樣，但不必讓 16 頁同時顯示 */
+const PAN = 1.15, farIn = document.querySelector('.far-in'), nearIn = document.querySelector('.near-in'), brand = $('brand');
+const cam = { x: 0 }, bokeh = [];
+let camT = null;
+{
+  // 燈泡串：一段 520px，repeat-x 無縫接起來
+  let svg = '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="60" viewBox="0 0 520 60"><path d="M0 -6Q260 38 520 -6" stroke="rgba(255,248,230,.18)" stroke-width="2" fill="none"/>';
+  for (let k = 1; k < 8; k++) { const t = k / 8, x = 520 * t, y = 2 + (1 - (2 * t - 1) ** 2) * 22; svg += `<circle cx="${x}" cy="${y}" r="20" fill="#E8C76A" opacity=".12"/><circle cx="${x}" cy="${y}" r="6" fill="#FFE7A8" opacity=".75"/>`; }
+  document.querySelector('.bulbs').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg + '</svg>')}")`;
+  // 近景光斑：只在畫面上緣和下緣，鋪滿整條街（16 頁 × 1.5 倍）
+  const len = slides.length * 1600 * 1.5 + 2400;
+  for (let n = 0; n < len / 280; n++) {
+    const e = document.createElement('div'); e.className = 'bk'; e.style.opacity = rnd(.35, .75); nearIn.appendChild(e);
+    bokeh.push({ e, u: rnd(0, len), v: Math.random() < .5 ? rnd(0, .18) : rnd(.82, 1), s: rnd(40, 130) });
+  }
+}
+function paintCam(){ farIn.style.transform = `translate3d(${-cam.x * .3 * K}px,0,0)`; nearIn.style.transform = `translate3d(${-cam.x * 1.5 * K}px,0,0)`; }
+function layoutStreet(){
+  farIn.style.width = innerWidth + (slides.length - 1) * 1600 * .3 * K + 64 + 'px';
+  for (const b of bokeh) Object.assign(b.e.style, { left: b.u * K + 'px', top: b.v * innerHeight + 'px', width: b.s * K + 'px', height: b.s * K + 'px' });
+  paintCam();
+}
+function camTo(i, d = PAN){
+  if (camT) camT.kill();
+  if (!G || reduce) { cam.x = i * 1600; return paintCam(); }
+  camT = G.to(cam, { x: i * 1600, duration: d, ease: 'power3.inOut', onUpdate: paintCam });
+}
+const chrome = s => brand.classList.toggle('off', !!s.dataset.fx);   // 封面、結尾（有聚字粒子的頁）不顯示左上角品牌
+
+function leave(out){
+  if (G) { const a = out.querySelectorAll('[data-anim]'); G.killTweensOf([out, ...a]); G.set([out, ...a], { clearProps: 'opacity,transform' }); }
+  if (out.contains(scene)) { zoomOut(true); resetScene(); }
+  if (out.contains(browser)) maximize(false);
+  out.classList.remove('on');
+}
+function arrive(inn, i){ inn.classList.add('on'); cur = i; step = 0; ui(); }
+// 平移：舊頁和新頁一起走 1.15 秒；新頁文字第 0.55 秒起從右側 80px 淡入（往回翻從左側）
+function pan(out, inn, i, dir){
+  busy = true;
+  const texts = inn.querySelectorAll('[data-anim]'), D = 1600 * dir;
+  G.killTweensOf(texts); G.set(texts, { clearProps: 'opacity,transform' });
+  arrive(inn, i); camTo(i);
+  lag = PAN; const f = enters[inn.dataset.enter]; if (f) f(); lag = 0;   // 要先藏起來的現在藏好，動畫等鏡頭停下才播
+  G.timeline()
+    .fromTo(out, { x: 0 }, { x: -D, duration: PAN, ease: 'power3.inOut' }, 0)
+    .fromTo(inn, { x: D }, { x: 0, duration: PAN, ease: 'power3.inOut' }, 0)
+    .add(() => { leave(out); G.set(inn, { clearProps: 'transform' }); busy = false; }, PAN)
+    .fromTo(texts, { opacity: 0, x: (k, el) => shiftX(el) + dir * 80, y: (k, el) => shiftY(el) },
+      { opacity: 1, x: (k, el) => shiftX(el), y: (k, el) => shiftY(el), duration: .7, stagger: .06, ease: 'power3.out', clearProps: 'opacity,transform' }, .55);
+}
+// 例外（封面 ↔ 第 2 頁、第 10 → 9 頁）：維持原本的換頁，舊頁淡出後新頁升起
+function fadeSwap(out, inn, i){
+  busy = true; camTo(i);
+  G.to(out, { opacity: 0, y: -20, duration: .35, ease: 'power2.in', onComplete(){ leave(out); arrive(inn, i); reveal(inn); busy = false; } });
+}
+// 減少動態效果：直接淡入淡出
+function crossfade(out, inn, i){
+  busy = true; camTo(i);
+  arrive(inn, i); G.set(inn, { opacity: 0 }); reveal(inn);
+  G.timeline({ onComplete(){ leave(out); G.set(inn, { clearProps: 'opacity' }); busy = false; } })
+    .to(out, { opacity: 0, duration: .4, ease: 'power1.inOut' })
+    .to(inn, { opacity: 1, duration: .4, ease: 'power1.inOut' }, 0);
+}
+function go(i){
+  if (i < 0 || i >= slides.length || i === cur || busy) return;
+  const out = slides[cur], inn = slides[i];
+  if (out.contains(scene)) { if (tl) tl.pause(); vid.pause(); market.pause(); }
+  if (out === painSlide) { beamCv.classList.remove('on'); beamOn = false; linkVid.pause(); }
+  if (out === glowSlide && reduce) glowCv.classList.remove('on');   // 淡入淡出換頁時沒有平移可以跟，直接收掉
+  setFx(inn.dataset.fx || 'fly');   // 按下的當下就開始，粒子和舊頁一起退場
+  chrome(inn);
+  if (!G) { leave(out); arrive(inn, i); camTo(i); return reveal(inn); }
+  if (reduce) return crossfade(out, inn, i);
+  if (out === prodSlide && inn === videoSlide) { camTo(i, 1.6); return flyIntoMarket(out, inn); }
+  if (Math.min(cur, i) === 0 || (out === videoSlide && inn === prodSlide)) return fadeSwap(out, inn, i);
+  pan(out, inn, i, i > cur ? 1 : -1);
+}
+function next(){ if (busy) return; const s = slides[cur]; if (step < +(s.dataset.steps || 0)) { step++; steps[s.dataset.enter].next(); } else go(cur + 1); }
+function prev(){ if (busy) return; const s = slides[cur]; if (step > 0) { step--; steps[s.dataset.enter].prev(); } else go(cur - 1); }
+function fullscreen(){
+  const d = document, r = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else (r.requestFullscreen || r.webkitRequestFullscreen).call(r);
+}
+// 用 e.code 判斷：注音輸入法下按 N，e.key 會是「ㄙ」
+function onKey(e){
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const c = e.code;
+  if (slides[cur].contains(site) && inSite() &&['ArrowRight', 'ArrowDown', 'PageDown', 'Space', 'ArrowLeft', 'ArrowUp', 'PageUp'].includes(c)) return;
+  if (['ArrowRight', 'ArrowDown', 'PageDown', 'Space'].includes(c)) { e.preventDefault(); if (!e.repeat) next(); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(c)) { e.preventDefault(); if (!e.repeat) prev(); }
+  else if (c === 'KeyF') fullscreen();
+  else if (c === 'KeyN') $('notes').hidden = !$('notes').hidden;
+  else if (c === 'KeyP' && started) vid.paused ? vid.play().catch(() => {}) : vid.pause();
+}
+addEventListener('keydown', onKey);
+$('next').addEventListener('click', e => { e.currentTarget.blur(); next(); });
+$('prev').addEventListener('click', e => { e.currentTarget.blur(); prev(); });
+stage.addEventListener('click', e => { if (!e.target.closest('button,a,video,[data-noclick]')) next(); });
+addEventListener('resize', () => { fit(); fitMarket(); resizeFx(); layoutStreet(); });
+
+/* ---------- 編輯模式（按 E） ----------
+   只在自己電腦上開檔案時可用；GitHub Pages 上按 E 沒有反應，報告時不會誤觸。
+   調整存在上面的 <script id="edits">，開啟時套用。
+   要改某一頁的 HTML 時：先把該頁在 edits 裡的調整寫進 HTML／CSS，再從 edits 刪掉，
+   因為位置是用「第幾頁:第幾個子元素」記錄的，結構一變就對不上（對不上的會略過）。 */
+const edits = new Map(), origHtml = new Map();   // 元素 → { x, y, s, html }；元素 → 原本的內容
+const editCss = document.head.appendChild(document.createElement('style'));
+const shiftY = el => (edits.get(el) || { y: 0 }).y;   // 進場動畫要停在調整後的位置
+const shiftX = el => (edits.get(el) || { x: 0 }).x;
+const kind = el => el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '');
+function keyOf(el){ const s = el.closest('.slide'), path = []; for (let e = el; e !== s; e = e.parentElement) path.unshift([...e.parentElement.children].indexOf(e)); return (slides.indexOf(s) + 1) + ':' + path.join('.'); }
+function byKey(k){ const [n, path] = k.split(':'); return path.split('.').reduce((e, i) => e && e.children[i], slides[n - 1]); }
+function applyEdits(){
+  let css = '', n = 0;
+  for (const [el, html] of origHtml) { const v = edits.get(el), want = v && v.html != null ? v.html : html; if (el.innerHTML !== want) el.innerHTML = want; }
+  for (const [el, v] of edits) if (v.del) { el.dataset.ek = ++n; css += `#stage [data-ek="${n}"],#stage [data-ek="${n}"] *{visibility:hidden!important}\n`; }   // 刪除＝藏起來但保留位置，旁邊的東西不會跑掉，也救得回來
+  else if (v.x || v.y || v.s !== 1) { el.dataset.ek = ++n; css += `#stage [data-ek="${n}"]:not(.max){transform:translate(${v.x}px,${v.y}px)${el.classList.contains('pt') ? ' translateY(-50%)' : ''} scale(${v.s})}\n`; }
+  editCss.textContent = css;
+}
+const packEdits = () => [...edits].filter(([, v]) => v.x || v.y || v.s !== 1 || v.html != null || v.del).map(([el, v]) => ({ k: keyOf(el), t: kind(el), x: v.x, y: v.y, s: v.s, ...(v.del ? { del: 1 } : {}), ...(v.html != null ? { was: origHtml.get(el), html: v.html } : {}) }));
+const editsText = () => { const a = packEdits(); return a.length ? '[\n' + a.map(o => JSON.stringify(o).replace(/</g, '\\u003c')).join(',\n') + '\n]' : '[]'; };
+{
+  const list = JSON.parse($('edits').textContent).map(o => [byKey(o.k), o]);   // 先全部找到，再一起套用
+  for (const [el, o] of list) {
+    if (!el || kind(el) !== o.t) { console.warn('找不到要調整的元素，略過', o); continue; }
+    const v = { x: o.x, y: o.y, s: o.s }; if (o.del) v.del = 1;
+    if (o.html != null) { if (el.innerHTML === o.was) { origHtml.set(el, o.was); v.html = o.html; } else console.warn('原文已改過，略過文字調整', o); }
+    edits.set(el, v);
+  }
+  applyEdits();
+}
+if (location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname)) setupEditor();
+function setupEditor(){
+  let on = false, sel = null, outer = null, typing = false, file = null, saved = editsText(), inFile = $('edits').textContent.trim(), tip = '';
+  const undo = [];
+  const box = document.createElement('div'); box.id = 'ebox'; box.hidden = true; box.innerHTML = '<i></i>';
+  const bar = document.createElement('div'); bar.id = 'ebar'; bar.hidden = true;
+  bar.innerHTML = '<button data-a="text">改字</button><button data-a="small">縮小</button><button data-a="large">放大</button><button data-a="outer">選外層</button><button data-a="del">刪除</button><button data-a="undel">救回本頁刪除的</button><button data-a="reset">還原此項</button><button data-a="undo">上一步復原</button><button data-a="save">存檔</button><button data-a="quit">結束</button><span></span>';
+  document.body.append(box, bar);
+  const dirty = () => editsText() !== saved, undelBtn = bar.querySelector('[data-a="undel"]');
+  const gone = () => [...edits].filter(([el, v]) => v.del && slides[cur].contains(el));   // 這一頁刪掉的東西
+  const get = el => { if (!edits.has(el)) edits.set(el, { x: 0, y: 0, s: 1 }); return edits.get(el); };
+  const mark = () => { undo.push([...edits].map(([el, v]) => [el, { ...v }])); if (undo.length > 100) undo.shift(); };
+  const inline = el => getComputedStyle(el).display.startsWith('inline');
+  const isText = el => [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && [...el.querySelectorAll('*')].every(c => c.tagName === 'BR' || (inline(c) && !/^(IMG|SVG|BUTTON)$/i.test(c.tagName)));
+  const seen = el => { const c = getComputedStyle(el); return /^(IMG|svg)$/.test(el.tagName) || el.hasAttribute('_echarts_instance_') || c.backgroundImage !== 'none' || c.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(c.borderTopWidth) > 0 || [...el.childNodes].some(n => n.nodeType === 3 && n.data.trim()); };
+  // 從點到的地方往外找「一個可以搬的東西」
+  function pick(t){
+    const s = slides[cur]; if (!s.contains(t) || t.closest('#scene')) return null;
+    t = t.closest('[_echarts_instance_]') || t.closest('#browser') || t;
+    while (t.ownerSVGElement) t = t.ownerSVGElement;
+    while (t !== s && !/^(IMG|svg)$/.test(t.tagName) && (inline(t) || !seen(t))) t = t.parentElement;
+    return t === s || t.classList.contains('body') ? null : t;
+  }
+  function select(el){ if (typing) endText(); sel = el; tip = ''; }
+  function startText(){
+    if (!sel) return;
+    if (!isText(sel)) { tip = '這個不能直接改字，請點文字本身（圖表裡的字要請 Claude 改）'; return; }
+    if (!origHtml.has(sel)) origHtml.set(sel, sel.innerHTML);
+    typing = true; sel.contentEditable = 'true'; sel.focus(); getSelection().selectAllChildren(sel);
+  }
+  function endText(){
+    typing = false; sel.removeAttribute('contenteditable'); getSelection().removeAllRanges();
+    const now = sel.innerHTML, old = (edits.get(sel) || {}).html ?? origHtml.get(sel);
+    if (now !== old) { mark(); const v = get(sel); if (now === origHtml.get(sel)) delete v.html; else v.html = now; }
+  }
+  function resize(k){ const v = get(sel); v.s = Math.round(Math.min(5, Math.max(.2, v.s * k)) * 1000) / 1000; applyEdits(); }
+  async function save(){
+    if (typing) endText();
+    const text = editsText();
+    if (!window.showOpenFilePicker) { try { await navigator.clipboard.writeText(text); tip = '這個瀏覽器不能直接存檔：調整內容已複製，貼給 Claude 就能寫進檔案'; } catch (e) { tip = '這個瀏覽器不能存檔，請改用電腦版 Chrome 開啟'; } return; }
+    try {
+      if (!file) { tip = '請選 final-pitch 資料夾裡的 index.html'; [file] = await showOpenFilePicker({ types: [{ description: '簡報', accept: { 'text/html': ['.html'] } }] }); }
+      const src = await (await file.getFile()).text(), re = /(<script id="edits" type="application\/json">)([\s\S]*?)(<\/script>)/, m = re.exec(src);
+      if (!m || file.name !== 'index.html') { file = null; tip = '選到的不是這份簡報，請再按一次存檔，選 final-pitch 裡的 index.html'; return; }
+      if (m[2].trim().replace(/\r/g, '') !== inFile.replace(/\r/g, '') && !confirm('檔案裡的調整在你開啟之後被改過了。要用現在畫面上的版本蓋過去嗎？')) { tip = '沒有存檔'; return; }
+      const w = await file.createWritable(); await w.write(src.replace(re, (a, b, c, d) => b + text + d)); await w.close();
+      saved = inFile = text; tip = '已存進 index.html';
+    } catch (e) { tip = e.name === 'AbortError' ? '沒有存檔' : '存檔失敗：' + e.message; if (e.name !== 'AbortError') file = null; }
+  }
+  const acts = {
+    text: startText, save,
+    small(){ if (sel) { mark(); resize(1 / 1.05); } }, large(){ if (sel) { mark(); resize(1.05); } },
+    outer(){ const p = sel && sel.parentElement; if (p && p !== slides[cur] && !p.classList.contains('body')) sel = outer = p; else tip = '已經是最外層了'; },
+    reset(){ if (sel && edits.has(sel)) { mark(); edits.delete(sel); applyEdits(); } },
+    del(){ if (!sel) { tip = '先點一個要刪除的東西'; return; } mark(); get(sel).del = 1; sel = outer = null; applyEdits(); tip = '已刪除，Ctrl+Z 可以復原'; },
+    undel(){ const g = gone(); if (!g.length) return; mark(); g.forEach(([, v]) => delete v.del); applyEdits(); tip = '已救回這一頁刪除的 ' + g.length + ' 個東西'; },
+    undo(){ if (!undo.length) { tip = '沒有可以復原的動作'; return; } edits.clear(); for (const [el, v] of undo.pop()) edits.set(el, v); applyEdits(); },
+    quit(){ toggle(false); }
+  };
+  function toggle(v){ if (typing) endText(); on = v; sel = null; tip = ''; document.body.classList.toggle('editing', on); bar.hidden = !on; if (on) frame(); else box.hidden = true; }
+  function frame(){
+    if (!on) return;
+    if (sel && !slides[cur].contains(sel)) select(null);
+    box.hidden = !sel; undelBtn.hidden = !gone().length;
+    if (sel) { const r = sel.getBoundingClientRect(); box.style.cssText = `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px`; box.classList.toggle('typing', typing); }
+    const msg = (tip || (typing ? '打字中，Enter 換行，點旁邊或按 Esc 完成' : sel ? '拖曳移動，拉右下角縮放，點兩下改字，Delete 刪除，方向鍵微調' : '點一個文字或圖片開始')) + (dirty() ? '｜尚未存檔' : '');
+    if (bar.lastChild.textContent !== msg) bar.lastChild.textContent = msg;
+    requestAnimationFrame(frame);
+  }
+  bar.addEventListener('pointerdown', e => e.preventDefault());   // 按按鈕時不搶走打字中的焦點
+  bar.addEventListener('click', e => { const a = e.target.dataset.a; if (!a) return; tip = ''; if (typing && a !== 'text') endText(); if (!(typing && a === 'text')) acts[a](); });
+  function drag(e, move, click){
+    const x0 = e.clientX, y0 = e.clientY; let moved = false;
+    const mv = ev => { if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return; if (!moved) { moved = true; mark(); } move(ev.clientX - x0, ev.clientY - y0, ev); applyEdits(); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!moved && click) click(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  stage.addEventListener('pointerdown', e => {
+    if (!on || e.button || (typing && sel.contains(e.target))) return;
+    e.preventDefault(); const hit = pick(e.target), keep = sel && sel === outer && sel.contains(e.target), el = keep ? sel : hit;   // 選了外層就從裡面拖也搬整塊
+    select(el); if (!el) return;
+    const v0 = { x: 0, y: 0, ...edits.get(el) }, p = el.parentElement, k = p.offsetWidth ? p.getBoundingClientRect().width / p.offsetWidth : K;
+    drag(e, (dx, dy) => { const v = get(el); v.x = Math.round(v0.x + dx / k); v.y = Math.round(v0.y + dy / k); }, () => { if (keep && hit) select(hit); });
+  }, true);
+  box.firstChild.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (typing) endText();
+    const el = sel, s0 = (edits.get(el) || { s: 1 }).s, r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d0 = Math.hypot(e.clientX - cx, e.clientY - cy);
+    drag(e, (dx, dy, ev) => { get(el).s = s0; resize(Math.hypot(ev.clientX - cx, ev.clientY - cy) / d0); });
+  });
+  stage.addEventListener('click', e => { if (on) { e.stopPropagation(); e.preventDefault(); } }, true);
+  stage.addEventListener('dblclick', e => { if (on && !typing) { e.preventDefault(); startText(); } }, true);
+  stage.addEventListener('dragstart', e => { if (on) e.preventDefault(); });
+  stage.addEventListener('paste', e => { if (typing) { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s*\n\s*/g, ' ')); } });
+  addEventListener('keydown', e => {
+    const c = e.code, cmd = e.ctrlKey || e.metaKey;
+    if (!on) { if (c === 'KeyE' && !cmd && !e.altKey && !e.repeat) toggle(true); return; }
+    if (cmd && c === 'KeyS') { e.preventDefault(); e.stopPropagation(); save(); return; }
+    if (typing) {
+      e.stopPropagation(); if (e.isComposing) return;
+      if (c === 'Escape') endText(); else if (c === 'Enter' || c === 'NumpadEnter') { e.preventDefault(); document.execCommand('insertLineBreak'); }
+      return;
+    }
+    if (cmd && c === 'KeyZ') { e.preventDefault(); tip = ''; acts.undo(); return; }
+    const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[c];
+    if (sel && mv) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) mark(); const v = get(sel), q = e.shiftKey ? 10 : 1; v.x += mv[0] * q; v.y += mv[1] * q; applyEdits(); }
+    else if (sel && (c === 'Delete' || c === 'Backspace')) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) acts.del(); }
+    else if (c === 'Escape') { if (sel) select(null); else toggle(false); }
+    else if (c === 'KeyE' && !cmd) toggle(false);
+    else if (c === 'Space') { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+}
+
+cur = Math.min(slides.length, Math.max(1, parseInt(location.hash.slice(1)) || 1)) - 1;   // 網址加 #7 直接到第 7 頁
+fit(); fitMarket(); sizeCanvas(); makeParticles();
+cam.x = cur * 1600; layoutStreet(); chrome(slides[cur]);
+slides[cur].classList.add('on'); ui(); reveal(slides[cur], cur ? 0 : 1);
+const fonts = document.fonts ? Promise.all([document.fonts.load('900 100px "Noto Serif TC"', '珍食同萌謝'), document.fonts.ready]).catch(() => {}) : Promise.resolve();
+Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).then(() => {
+  setFx(slides[cur].dataset.fx || 'fly');
+  if (!reduce) { last = performance.now(); requestAnimationFrame(loop); }
+});
+}
+</script>
+</body>
+</html>

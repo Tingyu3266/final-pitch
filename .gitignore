@@ -1,0 +1,5 @@
+# 只在自己電腦用，不上傳到 GitHub
+_素材/
+content/
+.playwright-mcp/
+CLAUDE.md
